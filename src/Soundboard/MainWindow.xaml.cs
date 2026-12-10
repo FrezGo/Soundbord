@@ -2,12 +2,15 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using NAudio.CoreAudioApi;
 using Soundboard.Audio;
 using Soundboard.Hotkeys;
 using Soundboard.Models;
+using Soundboard.Themes;
 
 namespace Soundboard;
 
@@ -44,11 +47,13 @@ public partial class MainWindow : Window
 
         _loading = false;
         ApplyAudio();
+        Loaded += (_, _) => FadeIn();
     }
 
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
+        DarkTitleBar.Apply(this);
         _hotkeys = new GlobalHotkeyManager(this);
         RegisterHotkeys();
     }
@@ -87,7 +92,7 @@ public partial class MainWindow : Window
             _settings.MicDeviceId = AudioEngine.GetDefaultDeviceId(DataFlow.Capture, Role.Communications);
             _settings.FirstRun = false;
             if (_settings.CableDeviceId == null)
-                SetStatus("Kein „CABLE Input“ gefunden. Installiere VB-CABLE (siehe README), damit Discord die Sounds hört. Bis dahin hörst nur du sie.");
+                SetStatus("Kein „CABLE Input“ gefunden. Installiere VB-CABLE (siehe README), damit Discord die Sounds hört. Bis dahin hörst nur du sie.", StatusKind.Warning);
         }
 
         CableCombo.SelectedItem = cableList.FirstOrDefault(d => d.Id == _settings.CableDeviceId) ?? Off;
@@ -118,8 +123,8 @@ public partial class MainWindow : Window
         }
 
         warnings.AddRange(_engine.Configure(cable?.Id, monitor?.Id, mic?.Id, micOn, (float)MicSlider.Value));
-        if (warnings.Count > 0) SetStatus(string.Join("  ", warnings));
-        else if (cable?.Id != null) SetStatus($"Bereit. Discord hört die Sounds über „{cable.Name}“.");
+        if (warnings.Count > 0) SetStatus(string.Join("  ", warnings), StatusKind.Warning);
+        else if (cable?.Id != null) SetStatus($"Bereit. Discord hört die Sounds über „{cable.Name}“.", StatusKind.Ok);
     }
 
     private void AudioSetting_Changed(object sender, RoutedEventArgs e) => ApplyAudio();
@@ -204,10 +209,11 @@ public partial class MainWindow : Window
         try
         {
             _engine.Play(item.FilePath, (float)item.Volume);
+            Flash(item);
         }
         catch (Exception ex)
         {
-            SetStatus($"„{item.Name}“ konnte nicht abgespielt werden: {ex.Message}");
+            SetStatus($"„{item.Name}“ konnte nicht abgespielt werden: {ex.Message}", StatusKind.Warning);
         }
     }
 
@@ -267,7 +273,7 @@ public partial class MainWindow : Window
             failed.Add($"{stop} (Stopp)");
 
         if (failed.Count > 0)
-            SetStatus("Diese Hotkeys sind schon von einem anderen Programm belegt: " + string.Join(", ", failed));
+            SetStatus("Diese Hotkeys sind schon von einem anderen Programm belegt: " + string.Join(", ", failed), StatusKind.Warning);
     }
 
     private void UpdateStopHotkeyButton() =>
@@ -277,10 +283,49 @@ public partial class MainWindow : Window
 
     private static SoundItem? ItemOf(object sender) => (sender as FrameworkElement)?.DataContext as SoundItem;
 
-    private void UpdateEmptyHint() =>
+    private void UpdateEmptyHint()
+    {
         EmptyHint.Visibility = _sounds.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        CountText.Text = _sounds.Count == 1 ? "1 Sound" : $"{_sounds.Count} Sounds";
+    }
 
-    private void SetStatus(string text) => StatusText.Text = text;
+    // ---------- Animationen ----------
+
+    private static readonly IEasingFunction Ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+
+    private enum StatusKind { Info, Ok, Warning }
+
+    private void SetStatus(string text, StatusKind kind = StatusKind.Info)
+    {
+        StatusText.Text = text;
+        StatusDot.Fill = new SolidColorBrush(kind switch
+        {
+            StatusKind.Ok => Color.FromRgb(0x4A, 0xDE, 0x80),
+            StatusKind.Warning => Color.FromRgb(0xFB, 0xBF, 0x24),
+            _ => Color.FromRgb(0x71, 0x71, 0x7A),
+        });
+        StatusText.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(250)));
+    }
+
+    /// <summary>Weiches Einblenden des Fensterinhalts beim Start.</summary>
+    private void FadeIn()
+    {
+        var duration = TimeSpan.FromMilliseconds(400);
+        Root.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration));
+        if (Root.RenderTransform is TranslateTransform move)
+            move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(12, 0, duration) { EasingFunction = Ease });
+    }
+
+    /// <summary>Lässt die Zeile eines Sounds kurz aufleuchten, auch wenn er per Hotkey ausgelöst wurde.</summary>
+    private void Flash(SoundItem item)
+    {
+        if (SoundList.ItemContainerGenerator.ContainerFromItem(item) is not ContentPresenter container) return;
+        if (VisualTreeHelper.GetChildrenCount(container) == 0 || VisualTreeHelper.GetChild(container, 0) is not Border row) return;
+        if (row.Child is not Grid grid || grid.Children.Count == 0 || grid.Children[0] is not Border layer) return;
+
+        layer.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(700)) { EasingFunction = Ease });
+    }
 
     private void ScheduleSave()
     {
@@ -298,7 +343,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus("Einstellungen konnten nicht gespeichert werden: " + ex.Message);
+            SetStatus("Einstellungen konnten nicht gespeichert werden: " + ex.Message, StatusKind.Warning);
         }
     }
 }
