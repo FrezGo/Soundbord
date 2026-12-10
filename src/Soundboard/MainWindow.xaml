@@ -1,0 +1,100 @@
+<Window x:Class="Soundboard.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Soundboard" Width="900" Height="640" MinWidth="720" MinHeight="420"
+        AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop">
+    <DockPanel Margin="10">
+
+        <GroupBox DockPanel.Dock="Top" Header="Audio" Padding="8" Margin="0,0,0,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="170" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="An Discord senden über:" VerticalAlignment="Center" Margin="0,0,8,4"
+                           ToolTip="Virtuelles Kabel, z.B. „CABLE Input (VB-Audio Virtual Cable)“. In Discord dann „CABLE Output“ als Eingabegerät wählen." />
+                <ComboBox x:Name="CableCombo" Grid.Row="0" Grid.Column="1" Margin="0,0,16,4" SelectionChanged="AudioSetting_Changed" />
+                <TextBlock Grid.Row="0" Grid.Column="2" Text="Gesamtlautstärke:" VerticalAlignment="Center" Margin="0,0,8,4" />
+                <Slider x:Name="MasterSlider" Grid.Row="0" Grid.Column="3" Minimum="0" Maximum="1.5" VerticalAlignment="Center"
+                        ValueChanged="MasterSlider_ValueChanged" Margin="0,0,0,4" />
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Selbst mithören auf:" VerticalAlignment="Center" Margin="0,0,8,4" />
+                <ComboBox x:Name="MonitorCombo" Grid.Row="1" Grid.Column="1" Margin="0,0,16,4" SelectionChanged="AudioSetting_Changed" />
+
+                <CheckBox x:Name="MicCheck" Grid.Row="2" Grid.Column="0" Content="Mikrofon mitsenden:" VerticalAlignment="Center" Margin="0,0,8,0"
+                          Checked="AudioSetting_Changed" Unchecked="AudioSetting_Changed"
+                          ToolTip="Mischt dein echtes Mikrofon in das virtuelle Kabel, damit Discord dich weiterhin hört." />
+                <ComboBox x:Name="MicCombo" Grid.Row="2" Grid.Column="1" Margin="0,0,16,0" SelectionChanged="AudioSetting_Changed" />
+                <TextBlock Grid.Row="2" Grid.Column="2" Text="Mikro-Lautstärke:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <Slider x:Name="MicSlider" Grid.Row="2" Grid.Column="3" Minimum="0" Maximum="2" VerticalAlignment="Center"
+                        ValueChanged="MicSlider_ValueChanged" />
+            </Grid>
+        </GroupBox>
+
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <DockPanel>
+                <Button DockPanel.Dock="Left" Content="Sounds hinzufügen…" Padding="12,4" Click="AddSounds_Click" />
+                <Button DockPanel.Dock="Left" Content="■  Alles stoppen" Padding="12,4" Margin="8,0,0,0" Click="StopAll_Click" />
+                <Button x:Name="StopHotkeyButton" DockPanel.Dock="Right" Padding="12,4" MinWidth="140" Click="StopHotkey_Click" />
+                <TextBlock DockPanel.Dock="Right" Text="Stopp-Hotkey:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <Border />
+            </DockPanel>
+            <TextBlock x:Name="StatusText" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="DimGray" />
+        </StackPanel>
+
+        <Grid>
+            <ListView x:Name="SoundList">
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="Name" Width="260">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Width="235"
+                                             ToolTip="{Binding FilePath}" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="Hotkey" Width="190">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding HotkeyText}" Width="165" Click="SetHotkey_Click" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="Lautstärke" Width="200">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Slider Width="130" Minimum="0" Maximum="1.5" Value="{Binding Volume}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding Volume, StringFormat={}{0:P0}}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="" Width="110">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="▶" Width="36" Click="Play_Click" ToolTip="Abspielen" />
+                                        <Button Content="✕" Width="36" Margin="6,0,0,0" Click="Remove_Click" ToolTip="Entfernen" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                    </GridView>
+                </ListView.View>
+            </ListView>
+            <TextBlock x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="Gray"
+                       IsHitTestVisible="False" TextAlignment="Center" FontSize="14"
+                       Text="Noch keine Sounds.&#x0a;Dateien hierher ziehen oder „Sounds hinzufügen…“ klicken." />
+        </Grid>
+    </DockPanel>
+</Window>

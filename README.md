@@ -1,1 +1,60 @@
-# Soundbord
+# Soundboard (Windows)
+
+Desktop-Soundboard mit globalen Hotkeys. Die Sounds landen **direkt in Discord** (als wären sie dein Mikrofon) und du hörst sie gleichzeitig auf deinen Kopfhörern. Dein echtes Mikrofon wird dazugemischt, du kannst also normal weitersprechen.
+
+## Funktionen (v0.1)
+
+- Sounds hinzufügen per Button oder Drag & Drop (mp3, wav, ogg, außerdem flac, m4a, aac, wma, aiff)
+- Pro Sound ein globaler Hotkey, der auch funktioniert, wenn Discord oder ein Spiel im Vordergrund ist
+- Lautstärke pro Sound (0 bis 150 %) plus Gesamtlautstärke
+- „Alles stoppen“ als Button und als eigener globaler Hotkey
+- Ausgabe auf virtuelles Kabel (für Discord) und gleichzeitig auf Kopfhörer zum Mithören
+- Mikrofon-Durchleitung mit eigener Lautstärke
+- Einstellungen werden automatisch gespeichert in `%AppData%\Soundboard\settings.json`
+
+## Einrichtung (einmalig)
+
+1. **VB-CABLE installieren** (kostenlos): https://vb-audio.com/Cable/ → ZIP entpacken → `VBCABLE_Setup_x64.exe` als Administrator ausführen → Neustart.
+2. **Soundboard starten.** Beim ersten Start wird „CABLE Input“ automatisch als Discord-Ausgang erkannt, dazu dein Standard-Kopfhörer und -Mikrofon.
+3. **In Discord:** Einstellungen → Sprache & Video → **Eingabegerät: „CABLE Output (VB-Audio Virtual Cable)“**.
+   Empfohlen: „Eingabeempfindlichkeit automatisch bestimmen“ an lassen oder Push-to-Talk nutzen. Wenn Sounds abgehackt klingen, die Rauschunterdrückung (Krisp) testweise ausschalten, sie filtert Musik manchmal weg.
+4. Sounds hinzufügen, auf „Hotkey festlegen…“ klicken und Taste(n) drücken. Esc bricht ab, Entf entfernt den Hotkey.
+
+**Tipp für Hotkeys:** Nimm Kombinationen, die du sonst nicht brauchst, z.B. `Strg + Num 1` oder `F13–F24` (Makrotasten). Ein Hotkey ohne Strg/Alt/Shift blockiert diese Taste in allen anderen Programmen, solange das Soundboard läuft.
+
+## Bauen und starten
+
+Voraussetzung: [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (oder Visual Studio 2022 mit „.NET-Desktopentwicklung“).
+
+```powershell
+cd soundboard
+dotnet run --project src/Soundboard
+```
+
+Einzelne .exe zum Weitergeben (braucht auf dem Ziel-PC kein .NET):
+
+```powershell
+dotnet publish src/Soundboard/Soundboard.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+```
+
+Sobald das Projekt auf GitHub liegt, baut `.github/workflows/build.yml` die .exe automatisch, sie liegt dann unter „Actions“ → letzter Lauf → „Soundboard-win-x64“.
+
+## Wie es funktioniert
+
+```
+Mikrofon ──┐
+           ├─► Mixer ─► CABLE Input ══(VB-CABLE)══► CABLE Output ─► Discord
+Sounds ────┤
+           └─► Mixer ─► Kopfhörer (nur Sounds, zum Mithören)
+```
+
+- **Tech-Stack:** C# / .NET 8 WPF + [NAudio](https://github.com/naudio/NAudio). Begründung: native Windows-App ohne Browser-Runtime, direkter Zugriff auf `RegisterHotKey` (globale Hotkeys) und WASAPI (Geräteauswahl, niedrige Latenz, Mikrofon mitschneiden). Tauri/Electron müssten genau diese Teile ohnehin nativ nachbauen.
+- Sounds werden beim Hinzufügen einmal in den Speicher dekodiert (48 kHz Stereo), damit der Hotkey ohne Verzögerung auslöst.
+- Mehrere Sounds können sich überlagern. „Alles stoppen“ beendet alle, das Mikrofon läuft weiter.
+
+## Bekannte Grenzen / Annahmen
+
+- Nur Windows 10/11, 64 bit.
+- Läuft ein Spiel **als Administrator**, muss evtl. auch das Soundboard als Administrator laufen, damit die Hotkeys greifen.
+- Die Mikrofon-Durchleitung fügt ca. 40–60 ms Latenz hinzu. Wer das nicht will, kann sie ausschalten und stattdessen in Discord Push-to-Talk mit zwei Geräten nutzen (nicht ideal).
+- Noch nicht drin: Tray-Icon / Minimieren in den Infobereich, Ordner/Kategorien, Sound-Vorschau nur lokal, Autostart.

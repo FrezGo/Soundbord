@@ -1,0 +1,193 @@
+using System.Collections.Concurrent;
+using NAudio.CoreAudioApi;
+using NAudio.Wave;
+using NAudio.Wave.SampleProviders;
+
+namespace Soundboard.Audio;
+
+/// <summary>
+/// Spielt Sounds gleichzeitig auf zwei Ausgängen ab:
+///  1. "Kabel" (z.B. VB-CABLE "CABLE Input"): Discord nimmt "CABLE Output" als Mikrofon.
+///     Hier wird zusätzlich das echte Mikrofon dazugemischt, damit man weiter sprechen kann.
+///  2. "Mithören" (Kopfhörer): nur die Sounds, ohne eigenes Mikrofon.
+/// </summary>
+public sealed class AudioEngine : IDisposable
+{
+    public static readonly WaveFormat MixFormat = WaveFormat.CreateIeeeFloatWaveFormat(48000, 2);
+
+    private readonly ConcurrentDictionary<string, CachedSound> _cache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly object _lock = new();
+    private OutputBus? _cableBus;
+    private OutputBus? _monitorBus;
+    private WasapiCapture? _mic;
+    private VolumeSampleProvider? _micVolume;
+
+    public float MasterVolume { get; set; } = 1f;
+
+    public float MicVolume
+    {
+        get => _micVolume?.Volume ?? 1f;
+        set { if (_micVolume != null) _micVolume.Volume = value; }
+    }
+
+    public static List<AudioDevice> GetDevices(DataFlow flow)
+    {
+        using var enumerator = new MMDeviceEnumerator();
+        return enumerator.EnumerateAudioEndPoints(flow, DeviceState.Active)
+            .Select(d => new AudioDevice(d.ID, d.FriendlyName))
+            .OrderBy(d => d.Name)
+            .ToList();
+    }
+
+    public static string? GetDefaultDeviceId(DataFlow flow, Role role)
+    {
+        try
+        {
+            using var enumerator = new MMDeviceEnumerator();
+            return enumerator.GetDefaultAudioEndpoint(flow, role).ID;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Baut die Audio-Ausgänge neu auf. Gibt Warnungen für die Statuszeile zurück.</summary>
+    public List<string> Configure(string? cableId, string? monitorId, string? micId, bool micPassthrough, float micVolume)
+    {
+        var warnings = new List<string>();
+        lock (_lock)
+        {
+            DisposeDevices();
+            using var enumerator = new MMDeviceEnumerator();
+
+            if (cableId != null)
+            {
+                try { _cableBus = new OutputBus(enumerator.GetDevice(cableId)); }
+                catch (Exception ex) { warnings.Add("Discord-Ausgang konnte nicht geöffnet werden: " + ex.Message); }
+            }
+
+            if (monitorId != null && monitorId != cableId)
+            {
+                try { _monitorBus = new OutputBus(enumerator.GetDevice(monitorId)); }
+                catch (Exception ex) { warnings.Add("Mithör-Ausgang konnte nicht geöffnet werden: " + ex.Message); }
+            }
+
+            if (_cableBus != null && micPassthrough && micId != null)
+            {
+                try { StartMic(enumerator.GetDevice(micId), micVolume); }
+                catch (Exception ex) { warnings.Add("Mikrofon konnte nicht geöffnet werden: " + ex.Message); }
+            }
+        }
+        return warnings;
+    }
+
+    private void StartMic(MMDevice device, float volume)
+    {
+        var capture = new WasapiCapture(device, true, 20);
+        var buffered = new BufferedWaveProvider(PlainFormat(capture.WaveFormat))
+        {
+            DiscardOnBufferOverflow = true,
+            BufferDuration = TimeSpan.FromMilliseconds(200),
+            ReadFully = true, // liefert Stille, wenn gerade nichts da ist
+        };
+        capture.DataAvailable += (_, e) => buffered.AddSamples(e.Buffer, 0, e.BytesRecorded);
+
+        _micVolume = new VolumeSampleProvider(AudioFormats.ToMixFormat(buffered.ToSampleProvider())) { Volume = volume };
+        _cableBus!.SetPermanentInput(_micVolume);
+        capture.StartRecording();
+        _mic = capture;
+    }
+
+    /// <summary>WASAPI liefert meist WaveFormatExtensible; NAudio-Konverter wollen das "einfache" Format.</summary>
+    private static WaveFormat PlainFormat(WaveFormat f)
+    {
+        if (f.Encoding != WaveFormatEncoding.Extensible) return f;
+        return f.BitsPerSample == 32
+            ? WaveFormat.CreateIeeeFloatWaveFormat(f.SampleRate, f.Channels)
+            : new WaveFormat(f.SampleRate, f.BitsPerSample, f.Channels);
+    }
+
+    /// <summary>Dekodiert einen Sound im Hintergrund vor, damit der Hotkey sofort reagiert.</summary>
+    public void Preload(string path) => Task.Run(() =>
+    {
+        try { GetSound(path); } catch { /* Fehler zeigt Play() an */ }
+    });
+
+    public void Invalidate(string path) => _cache.TryRemove(path, out _);
+
+    private CachedSound GetSound(string path) => _cache.GetOrAdd(path, p => new CachedSound(p));
+
+    public void Play(string path, float volume)
+    {
+        var sound = GetSound(path);
+        float v = volume * MasterVolume;
+        lock (_lock)
+        {
+            _cableBus?.Add(new VolumeSampleProvider(new CachedSoundSampleProvider(sound)) { Volume = v });
+            _monitorBus?.Add(new VolumeSampleProvider(new CachedSoundSampleProvider(sound)) { Volume = v });
+        }
+    }
+
+    public void StopAll()
+    {
+        lock (_lock)
+        {
+            _cableBus?.StopSounds();
+            _monitorBus?.StopSounds();
+        }
+    }
+
+    private void DisposeDevices()
+    {
+        try { _mic?.StopRecording(); } catch { }
+        _mic?.Dispose();
+        _mic = null;
+        _micVolume = null;
+        _cableBus?.Dispose();
+        _cableBus = null;
+        _monitorBus?.Dispose();
+        _monitorBus = null;
+    }
+
+    public void Dispose()
+    {
+        lock (_lock) DisposeDevices();
+    }
+
+    /// <summary>Ein Ausgabegerät mit eigenem Mixer, der dauerhaft läuft (Stille, wenn nichts spielt).</summary>
+    private sealed class OutputBus : IDisposable
+    {
+        private readonly WasapiOut _output;
+        private readonly MixingSampleProvider _mixer;
+        private ISampleProvider? _permanent;
+
+        public OutputBus(MMDevice device)
+        {
+            _mixer = new MixingSampleProvider(MixFormat) { ReadFully = true };
+            _output = new WasapiOut(device, AudioClientShareMode.Shared, true, 40);
+            _output.Init(_mixer);
+            _output.Play();
+        }
+
+        public void Add(ISampleProvider input) => _mixer.AddMixerInput(input);
+
+        public void SetPermanentInput(ISampleProvider input)
+        {
+            _permanent = input;
+            _mixer.AddMixerInput(input);
+        }
+
+        public void StopSounds()
+        {
+            _mixer.RemoveAllMixerInputs();
+            if (_permanent != null) _mixer.AddMixerInput(_permanent);
+        }
+
+        public void Dispose()
+        {
+            try { _output.Stop(); } catch { }
+            _output.Dispose();
+        }
+    }
+}
