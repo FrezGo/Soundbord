@@ -37,22 +37,22 @@
     border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; outline: none;
   }
   input[type=search]:focus { border-color: var(--border-strong); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
-  @media (max-width: 340px) { .grid { grid-template-columns: 1fr 1fr; gap: 8px; } }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  @media (min-width: 600px) { .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; } }
   .tile {
     position: relative; aspect-ratio: 1 / 1; overflow: hidden;
     display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 6px;
-    padding: 12px; text-align: left; border-radius: 14px;
+    padding: 10px; text-align: left; border-radius: 14px; font-size: 14px; line-height: 1.25;
     background: var(--card); border: 1px solid var(--border); color: var(--text);
-    font: inherit; font-weight: 600; word-break: break-word;
+    font-family: inherit; font-weight: 600; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere;
     transition: transform .12s ease-out, border-color .2s;
     animation: in .35s ease-out both;
   }
   .tile:active { transform: scale(.95); border-color: var(--border-strong); }
   .tile .name { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .tile .key {
-    font: 500 11px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--subtle);
-    border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px;
+    font: 500 10px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--subtle);
+    border: 1px solid var(--border); border-radius: 6px; padding: 3px 5px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
   }
   .tile::after {
     content: ""; position: absolute; inset: 0; background: #fafafa; opacity: 0; pointer-events: none;
