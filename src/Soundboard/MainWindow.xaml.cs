@@ -10,6 +10,7 @@ using NAudio.CoreAudioApi;
 using Soundboard.Audio;
 using Soundboard.Hotkeys;
 using Soundboard.Models;
+using Soundboard.Remote;
 using Soundboard.Themes;
 
 namespace Soundboard;
@@ -23,6 +24,7 @@ public partial class MainWindow : Window
     private readonly AppSettings _settings;
     private readonly DispatcherTimer _saveTimer;
     private GlobalHotkeyManager? _hotkeys;
+    private readonly RemoteServer _remote;
     private bool _loading = true;
 
     public MainWindow()
@@ -36,6 +38,7 @@ public partial class MainWindow : Window
         foreach (var sound in _settings.Sounds) AddItem(sound);
         SoundList.ItemsSource = _sounds;
         _sounds.CollectionChanged += (_, _) => UpdateEmptyHint();
+        InitGroups();
         UpdateEmptyHint();
 
         MasterSlider.Value = _settings.MasterVolume;
@@ -46,6 +49,8 @@ public partial class MainWindow : Window
         BuildEffectButtons();
         LoadDevices();
         UpdateStopHotkeyButton();
+
+        _remote = new RemoteServer(Dispatcher, RemoteSounds, PlayById, _engine.StopAll);
 
         _loading = false;
         ApplyAudio();
@@ -58,10 +63,12 @@ public partial class MainWindow : Window
         DarkTitleBar.Apply(this);
         _hotkeys = new GlobalHotkeyManager(this);
         RegisterHotkeys();
+        StartRemote();
     }
 
     protected override void OnClosed(EventArgs e)
     {
+        _remote.Dispose();
         _saveTimer.Stop();
         Save();
         _hotkeys?.Dispose();
@@ -187,7 +194,11 @@ public partial class MainWindow : Window
 
     private void Window_Drop(object sender, DragEventArgs e)
     {
-        if (e.Data.GetData(DataFormats.FileDrop) is string[] files) AddFiles(files);
+        if (e.Data.GetData(DataFormats.FileDrop) is not string[] paths) return;
+        // Ordner werden zu Zufallsgruppen, Dateien zu einzelnen Sounds.
+        foreach (var folder in paths.Where(Directory.Exists)) AddGroupFolder(folder);
+        var files = paths.Where(File.Exists).ToList();
+        if (files.Count > 0) AddFiles(files);
     }
 
     private void Play_Click(object sender, RoutedEventArgs e)
@@ -219,6 +230,28 @@ public partial class MainWindow : Window
         }
     }
 
+    // ---------- Handy-Fernbedienung ----------
+
+    private void StartRemote()
+    {
+        _settings.RemoteToken ??= RemoteServer.NewToken();
+        _remote.Token = _settings.RemoteToken;
+        if (_settings.RemoteEnabled && _remote.TryStart(_settings.RemotePort) is { } error)
+            SetStatus(error, StatusKind.Warning);
+    }
+
+    private void Remote_Click(object sender, RoutedEventArgs e) =>
+        new RemoteWindow(this, _remote, _settings, ScheduleSave).ShowDialog();
+
+    private IReadOnlyList<RemoteSound> RemoteSounds() =>
+        _sounds.Select(s => new RemoteSound(RemoteServer.IdFor(s.FilePath), s.Name, s.Hotkey?.ToString())).ToList();
+
+    private void PlayById(string id)
+    {
+        var item = _sounds.FirstOrDefault(s => RemoteServer.IdFor(s.FilePath) == id);
+        if (item != null) Play(item);
+    }
+
     // ---------- Hotkeys ----------
 
     private void SetHotkey_Click(object sender, RoutedEventArgs e)
@@ -226,12 +259,7 @@ public partial class MainWindow : Window
         if (ItemOf(sender) is not { } item) return;
         if (!CaptureHotkey(item.Name, out var hotkey)) return;
 
-        if (hotkey != null)
-        {
-            foreach (var other in _sounds.Where(s => s != item && s.Hotkey == hotkey)) other.Hotkey = null;
-            if (_settings.StopHotkey == hotkey) { _settings.StopHotkey = null; UpdateStopHotkeyButton(); }
-            if (_settings.EffectHotkeys.RemoveAll(h => h.Hotkey == hotkey) > 0) BuildEffectButtons();
-        }
+        if (hotkey != null) ReleaseHotkey(hotkey.Value);
         item.Hotkey = hotkey;
         RegisterHotkeys();
         ScheduleSave();
@@ -240,11 +268,7 @@ public partial class MainWindow : Window
     private void StopHotkey_Click(object sender, RoutedEventArgs e)
     {
         if (!CaptureHotkey("Alles stoppen", out var hotkey)) return;
-        if (hotkey != null)
-        {
-            foreach (var other in _sounds.Where(s => s.Hotkey == hotkey)) other.Hotkey = null;
-            if (_settings.EffectHotkeys.RemoveAll(h => h.Hotkey == hotkey) > 0) BuildEffectButtons();
-        }
+        if (hotkey != null) ReleaseHotkey(hotkey.Value);
         _settings.StopHotkey = hotkey;
         UpdateStopHotkeyButton();
         RegisterHotkeys();
@@ -275,6 +299,7 @@ public partial class MainWindow : Window
             if (!_hotkeys.Register(item.Hotkey!.Value, () => Play(current)))
                 failed.Add($"{item.Hotkey} ({item.Name})");
         }
+        RegisterGroupHotkeys(failed);
         if (_settings.StopHotkey is { } stop && !_hotkeys.Register(stop, _engine.StopAll))
             failed.Add($"{stop} (Stopp)");
 
@@ -318,8 +343,7 @@ public partial class MainWindow : Window
         _settings.EffectHotkeys.RemoveAll(h => h.Effect == effect || h.Hotkey == hotkey);
         if (hotkey is { } key)
         {
-            foreach (var other in _sounds.Where(s => s.Hotkey == key)) other.Hotkey = null;
-            if (_settings.StopHotkey == key) { _settings.StopHotkey = null; UpdateStopHotkeyButton(); }
+            ReleaseHotkey(key);
             _settings.EffectHotkeys.Add(new EffectHotkey { Effect = effect, Hotkey = key });
         }
         BuildEffectButtons();
@@ -382,7 +406,7 @@ public partial class MainWindow : Window
 
     private void UpdateEmptyHint()
     {
-        EmptyHint.Visibility = _sounds.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        EmptyHint.Visibility = _sounds.Count == 0 && _groups.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         CountText.Text = _sounds.Count == 1 ? "1 Sound" : $"{_sounds.Count} Sounds";
     }
 
@@ -414,9 +438,9 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Lässt die Zeile eines Sounds kurz aufleuchten, auch wenn er per Hotkey ausgelöst wurde.</summary>
-    private void Flash(SoundItem item)
+    private void Flash(object item, ItemsControl? list = null)
     {
-        if (SoundList.ItemContainerGenerator.ContainerFromItem(item) is not ContentPresenter container) return;
+        if ((list ?? SoundList).ItemContainerGenerator.ContainerFromItem(item) is not ContentPresenter container) return;
         if (VisualTreeHelper.GetChildrenCount(container) == 0 || VisualTreeHelper.GetChild(container, 0) is not Border row) return;
         if (row.Child is not Grid grid || grid.Children.Count == 0 || grid.Children[0] is not Border layer) return;
 
@@ -436,6 +460,7 @@ public partial class MainWindow : Window
         try
         {
             _settings.Sounds = _sounds.ToList();
+            _settings.Groups = _groups.ToList();
             SettingsStore.Save(_settings);
         }
         catch (Exception ex)
