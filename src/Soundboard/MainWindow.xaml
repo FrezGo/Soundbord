@@ -50,6 +50,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0" Grid.ColumnSpan="5" Text="Audio" Style="{StaticResource SectionTitle}" Margin="0,0,0,16" />
@@ -94,6 +95,16 @@
                         <TextBlock Text="Mikro-Lautstärke" Style="{StaticResource LabelText}" />
                     </DockPanel>
                     <Slider x:Name="MicSlider" Minimum="0" Maximum="2" ValueChanged="MicSlider_ValueChanged" />
+                </StackPanel>
+
+                <!-- Stimmeffekte -->
+                <StackPanel Grid.Row="3" Grid.ColumnSpan="5" Margin="0,20,0,0">
+                    <DockPanel Margin="0,0,0,8">
+                        <TextBlock DockPanel.Dock="Right" Text="Rechtsklick auf einen Effekt: Hotkey festlegen"
+                                   Style="{StaticResource LabelText}" Foreground="{StaticResource SubtleBrush}" Margin="0" />
+                        <TextBlock Text="Stimmeffekt (live auf deinem Mikrofon)" Style="{StaticResource LabelText}" Margin="0" />
+                    </DockPanel>
+                    <WrapPanel x:Name="EffectPanel" Margin="0,0,-8,-8" />
                 </StackPanel>
             </Grid>
         </Border>

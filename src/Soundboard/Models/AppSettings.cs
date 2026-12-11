@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Soundboard.Audio;
 
 namespace Soundboard.Models;
 
@@ -22,12 +23,24 @@ public sealed class AppSettings
     public double MasterVolume { get; set; } = 1.0;
     public bool FirstRun { get; set; } = true;
 
+    /// <summary>Aktuell gewählter Stimmeffekt fürs Mikrofon.</summary>
+    public VoiceEffect VoiceEffect { get; set; } = VoiceEffect.None;
+
+    /// <summary>Globale Hotkeys zum Umschalten der Stimmeffekte.</summary>
+    public List<EffectHotkey> EffectHotkeys { get; set; } = new();
+
     /// <summary>Handy-Fernbedienung (Webserver im WLAN) beim Start einschalten.</summary>
     public bool RemoteEnabled { get; set; }
     public int RemotePort { get; set; } = 8765;
 
     /// <summary>Zugangscode für die Handy-Seite. Wird beim ersten Einschalten erzeugt.</summary>
     public string? RemoteToken { get; set; }
+}
+
+public sealed class EffectHotkey
+{
+    public VoiceEffect Effect { get; set; }
+    public Hotkey Hotkey { get; set; }
 }
 
 public static class SettingsStore

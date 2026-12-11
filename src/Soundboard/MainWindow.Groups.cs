@@ -106,12 +106,13 @@ public partial class MainWindow
         ScheduleSave();
     }
 
-    /// <summary>Nimmt eine Tastenkombination allen anderen weg (Sounds, Gruppen, Stopp), damit sie nur einmal belegt ist.</summary>
+    /// <summary>Nimmt eine Tastenkombination allen anderen weg (Sounds, Gruppen, Stopp, Stimmeffekte), damit sie nur einmal belegt ist.</summary>
     private void ReleaseHotkey(Hotkey hotkey)
     {
         foreach (var s in _sounds.Where(s => s.Hotkey == hotkey)) s.Hotkey = null;
         foreach (var g in _groups.Where(g => g.Hotkey == hotkey)) g.Hotkey = null;
         if (_settings.StopHotkey == hotkey) { _settings.StopHotkey = null; UpdateStopHotkeyButton(); }
+        if (_settings.EffectHotkeys.RemoveAll(h => h.Hotkey == hotkey) > 0) BuildEffectButtons();
     }
 
     private void RegisterGroupHotkeys(List<string> failed)
