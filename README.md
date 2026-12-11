@@ -10,6 +10,7 @@ Desktop-Soundboard mit globalen Hotkeys. Die Sounds landen **direkt in Discord**
 - „Alles stoppen“ als Button und als eigener globaler Hotkey
 - Ausgabe auf virtuelles Kabel (für Discord) und gleichzeitig auf Kopfhörer zum Mithören
 - Mikrofon-Durchleitung mit eigener Lautstärke
+- Live-Stimmeffekte fürs Mikrofon: Roboter, Helium, Monster, Echo, Halle, Funk. Umschalten per Klick oder globalem Hotkey (Rechtsklick auf den Effekt). Derselbe Hotkey nochmal schaltet zurück auf die normale Stimme.
 - Einstellungen werden automatisch gespeichert in `%AppData%\Soundboard\settings.json`
 
 ## Installation

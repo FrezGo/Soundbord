@@ -42,6 +42,8 @@ public partial class MainWindow : Window
         MicSlider.Value = _settings.MicVolume;
         MicCheck.IsChecked = _settings.MicPassthrough;
         _engine.MasterVolume = (float)_settings.MasterVolume;
+        _engine.VoiceEffect = _settings.VoiceEffect;
+        BuildEffectButtons();
         LoadDevices();
         UpdateStopHotkeyButton();
 
@@ -228,6 +230,7 @@ public partial class MainWindow : Window
         {
             foreach (var other in _sounds.Where(s => s != item && s.Hotkey == hotkey)) other.Hotkey = null;
             if (_settings.StopHotkey == hotkey) { _settings.StopHotkey = null; UpdateStopHotkeyButton(); }
+            if (_settings.EffectHotkeys.RemoveAll(h => h.Hotkey == hotkey) > 0) BuildEffectButtons();
         }
         item.Hotkey = hotkey;
         RegisterHotkeys();
@@ -238,7 +241,10 @@ public partial class MainWindow : Window
     {
         if (!CaptureHotkey("Alles stoppen", out var hotkey)) return;
         if (hotkey != null)
+        {
             foreach (var other in _sounds.Where(s => s.Hotkey == hotkey)) other.Hotkey = null;
+            if (_settings.EffectHotkeys.RemoveAll(h => h.Hotkey == hotkey) > 0) BuildEffectButtons();
+        }
         _settings.StopHotkey = hotkey;
         UpdateStopHotkeyButton();
         RegisterHotkeys();
@@ -272,12 +278,103 @@ public partial class MainWindow : Window
         if (_settings.StopHotkey is { } stop && !_hotkeys.Register(stop, _engine.StopAll))
             failed.Add($"{stop} (Stopp)");
 
+        foreach (var entry in _settings.EffectHotkeys)
+        {
+            var effect = entry.Effect;
+            if (!_hotkeys.Register(entry.Hotkey, () => ToggleVoiceEffect(effect)))
+                failed.Add($"{entry.Hotkey} (Effekt {VoiceEffects.DisplayName(effect)})");
+        }
+
         if (failed.Count > 0)
             SetStatus("Diese Hotkeys sind schon von einem anderen Programm belegt: " + string.Join(", ", failed), StatusKind.Warning);
     }
 
     private void UpdateStopHotkeyButton() =>
         StopHotkeyButton.Content = _settings.StopHotkey?.ToString() ?? "Hotkey festlegen…";
+
+    // ---------- Stimmeffekte ----------
+
+    private void SetVoiceEffect(VoiceEffect effect)
+    {
+        _engine.VoiceEffect = effect;
+        _settings.VoiceEffect = effect;
+        BuildEffectButtons();
+        ScheduleSave();
+
+        if (MicCheck.IsChecked != true || _settings.CableDeviceId == null)
+            SetStatus("Stimmeffekte wirken nur, wenn ein Discord-Ausgang gewählt und „Mikrofon mitsenden“ an ist.", StatusKind.Warning);
+        else
+            SetStatus(effect == VoiceEffect.None ? "Stimmeffekt aus." : $"Stimmeffekt: {VoiceEffects.DisplayName(effect)}", StatusKind.Ok);
+    }
+
+    /// <summary>Hotkey: Effekt einschalten, nochmal drücken schaltet zurück auf normal.</summary>
+    private void ToggleVoiceEffect(VoiceEffect effect) =>
+        SetVoiceEffect(_engine.VoiceEffect == effect ? VoiceEffect.None : effect);
+
+    private void SetEffectHotkey(VoiceEffect effect)
+    {
+        if (!CaptureHotkey("Stimmeffekt „" + VoiceEffects.DisplayName(effect) + "“", out var hotkey)) return;
+
+        _settings.EffectHotkeys.RemoveAll(h => h.Effect == effect || h.Hotkey == hotkey);
+        if (hotkey is { } key)
+        {
+            foreach (var other in _sounds.Where(s => s.Hotkey == key)) other.Hotkey = null;
+            if (_settings.StopHotkey == key) { _settings.StopHotkey = null; UpdateStopHotkeyButton(); }
+            _settings.EffectHotkeys.Add(new EffectHotkey { Effect = effect, Hotkey = key });
+        }
+        BuildEffectButtons();
+        RegisterHotkeys();
+        ScheduleSave();
+    }
+
+    /// <summary>Eine Taste pro Effekt; der aktive ist weiß hervorgehoben, darunter steht sein Hotkey.</summary>
+    private void BuildEffectButtons()
+    {
+        var active = _engine.VoiceEffect;
+        var text = (Brush)FindResource("TextBrush");
+        var muted = (Brush)FindResource("MutedBrush");
+        var dark = (Brush)FindResource("BgBrush");
+        var subtle = (Brush)FindResource("SubtleBrush");
+
+        EffectPanel.Children.Clear();
+        foreach (var effect in VoiceEffects.All)
+        {
+            bool on = effect == active;
+            var hotkey = _settings.EffectHotkeys.FirstOrDefault(h => h.Effect == effect)?.Hotkey;
+
+            var content = new StackPanel();
+            content.Children.Add(new TextBlock
+            {
+                Text = VoiceEffects.DisplayName(effect),
+                Foreground = on ? dark : text,
+                FontWeight = on ? FontWeights.SemiBold : FontWeights.Medium,
+                HorizontalAlignment = HorizontalAlignment.Center,
+            });
+            content.Children.Add(new TextBlock
+            {
+                Text = hotkey?.ToString() ?? "kein Hotkey",
+                Foreground = on ? dark : (hotkey == null ? subtle : muted),
+                Opacity = on ? 0.7 : 1,
+                FontFamily = (FontFamily)FindResource("MonoFont"),
+                FontSize = 11,
+                Margin = new Thickness(0, 2, 0, 0),
+                HorizontalAlignment = HorizontalAlignment.Center,
+            });
+
+            var button = new Button
+            {
+                Content = content,
+                MinWidth = 104,
+                Padding = new Thickness(14, 7, 14, 7),
+                Margin = new Thickness(0, 0, 8, 8),
+                ToolTip = VoiceEffects.Description(effect) + "\nRechtsklick: Hotkey festlegen",
+            };
+            if (on) button.Style = (Style)FindResource("PrimaryButton");
+            button.Click += (_, _) => SetVoiceEffect(effect);
+            button.MouseRightButtonUp += (_, e) => { e.Handled = true; SetEffectHotkey(effect); };
+            EffectPanel.Children.Add(button);
+        }
+    }
 
     // ---------- Hilfen ----------
 
