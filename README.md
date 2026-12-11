@@ -12,6 +12,16 @@ Desktop-Soundboard mit globalen Hotkeys. Die Sounds landen **direkt in Discord**
 - Mikrofon-Durchleitung mit eigener Lautstärke
 - Einstellungen werden automatisch gespeichert in `%AppData%\Soundboard\settings.json`
 
+## Installation
+
+Lade `Soundboard-Setup-x.y.z.exe` herunter (unter „Releases“ oder „Actions“ → letzter Lauf → „Soundboard-Setup“) und starte sie. Der Installer
+- installiert ohne Admin-Rechte für deinen Benutzer (wahlweise für alle Benutzer),
+- legt einen Startmenü-Eintrag an, auf Wunsch auch eine Desktop-Verknüpfung,
+- trägt das Soundboard unter „Apps & Features“ zum Deinstallieren ein (deine Einstellungen in `%AppData%\Soundboard` bleiben erhalten),
+- prüft, ob VB-CABLE installiert ist, und bietet sonst an, die Downloadseite zu öffnen.
+
+VB-CABLE ist nicht im Installer enthalten, weil die Lizenz von VB-Audio das Weitergeben nur mit gekauften Lizenzen erlaubt.
+
 ## Einrichtung (einmalig)
 
 1. **VB-CABLE installieren** (kostenlos): https://vb-audio.com/Cable/ → ZIP entpacken → `VBCABLE_Setup_x64.exe` als Administrator ausführen → Neustart.
