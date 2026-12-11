@@ -7,6 +7,7 @@ namespace Soundboard.Models;
 public sealed class AppSettings
 {
     public List<SoundItem> Sounds { get; set; } = new();
+    public List<SoundGroup> Groups { get; set; } = new();
     public Hotkey? StopHotkey { get; set; }
 
     /// <summary>Ausgabegerät, das Discord als Mikrofon hört (z.B. "CABLE Input").</summary>
