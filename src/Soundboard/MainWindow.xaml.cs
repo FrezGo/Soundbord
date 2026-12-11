@@ -10,6 +10,7 @@ using NAudio.CoreAudioApi;
 using Soundboard.Audio;
 using Soundboard.Hotkeys;
 using Soundboard.Models;
+using Soundboard.Remote;
 using Soundboard.Themes;
 
 namespace Soundboard;
@@ -23,6 +24,7 @@ public partial class MainWindow : Window
     private readonly AppSettings _settings;
     private readonly DispatcherTimer _saveTimer;
     private GlobalHotkeyManager? _hotkeys;
+    private readonly RemoteServer _remote;
     private bool _loading = true;
 
     public MainWindow()
@@ -46,6 +48,8 @@ public partial class MainWindow : Window
         LoadDevices();
         UpdateStopHotkeyButton();
 
+        _remote = new RemoteServer(Dispatcher, RemoteSounds, PlayById, _engine.StopAll);
+
         _loading = false;
         ApplyAudio();
         Loaded += (_, _) => FadeIn();
@@ -57,10 +61,12 @@ public partial class MainWindow : Window
         DarkTitleBar.Apply(this);
         _hotkeys = new GlobalHotkeyManager(this);
         RegisterHotkeys();
+        StartRemote();
     }
 
     protected override void OnClosed(EventArgs e)
     {
+        _remote.Dispose();
         _saveTimer.Stop();
         Save();
         _hotkeys?.Dispose();
@@ -220,6 +226,28 @@ public partial class MainWindow : Window
         {
             SetStatus($"„{item.Name}“ konnte nicht abgespielt werden: {ex.Message}", StatusKind.Warning);
         }
+    }
+
+    // ---------- Handy-Fernbedienung ----------
+
+    private void StartRemote()
+    {
+        _settings.RemoteToken ??= RemoteServer.NewToken();
+        _remote.Token = _settings.RemoteToken;
+        if (_settings.RemoteEnabled && _remote.TryStart(_settings.RemotePort) is { } error)
+            SetStatus(error, StatusKind.Warning);
+    }
+
+    private void Remote_Click(object sender, RoutedEventArgs e) =>
+        new RemoteWindow(this, _remote, _settings, ScheduleSave).ShowDialog();
+
+    private IReadOnlyList<RemoteSound> RemoteSounds() =>
+        _sounds.Select(s => new RemoteSound(RemoteServer.IdFor(s.FilePath), s.Name, s.Hotkey?.ToString())).ToList();
+
+    private void PlayById(string id)
+    {
+        var item = _sounds.FirstOrDefault(s => RemoteServer.IdFor(s.FilePath) == id);
+        if (item != null) Play(item);
     }
 
     // ---------- Hotkeys ----------
