@@ -23,6 +23,9 @@ public sealed class AppSettings
     public double MasterVolume { get; set; } = 1.0;
     public bool FirstRun { get; set; } = true;
 
+    /// <summary>Persönlicher, kostenloser API-Schlüssel für die Online-Suche (freesound.org/apiv2/apply).</summary>
+    public string? FreesoundApiKey { get; set; }
+
     /// <summary>Aktuell gewählter Stimmeffekt fürs Mikrofon.</summary>
     public VoiceEffect VoiceEffect { get; set; } = VoiceEffect.None;
 

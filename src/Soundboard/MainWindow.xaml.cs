@@ -10,6 +10,7 @@ using NAudio.CoreAudioApi;
 using Soundboard.Audio;
 using Soundboard.Hotkeys;
 using Soundboard.Models;
+using Soundboard.Online;
 using Soundboard.Remote;
 using Soundboard.Themes;
 
@@ -184,6 +185,19 @@ public partial class MainWindow : Window
             Filter = $"Audiodateien ({pattern})|{pattern}|Alle Dateien (*.*)|*.*",
         };
         if (dialog.ShowDialog(this) == true) AddFiles(dialog.FileNames);
+    }
+
+    private void OnlineSearch_Click(object sender, RoutedEventArgs e) =>
+        new OnlineSearchWindow(this, _settings, ScheduleSave, AddOnlineSound).ShowDialog();
+
+    /// <returns>true, wenn der Sound neu ist.</returns>
+    private bool AddOnlineSound(string name, string path)
+    {
+        if (_sounds.Any(s => string.Equals(s.FilePath, path, StringComparison.OrdinalIgnoreCase))) return false;
+        AddItem(new SoundItem { Name = name, FilePath = path, Volume = 1.0 });
+        SetStatus($"„{name}“ aus der Online-Suche hinzugefügt. Klicke auf „Hotkey festlegen…“, um eine Taste zuzuweisen.", StatusKind.Ok);
+        ScheduleSave();
+        return true;
     }
 
     private void Window_DragOver(object sender, DragEventArgs e)

@@ -14,6 +14,14 @@ Desktop-Soundboard mit globalen Hotkeys. Die Sounds landen **direkt in Discord**
 - Live-Stimmeffekte fürs Mikrofon: Roboter, Helium, Monster, Echo, Halle, Funk. Umschalten per Klick oder globalem Hotkey (Rechtsklick auf den Effekt). Derselbe Hotkey nochmal schaltet zurück auf die normale Stimme.
 - Einstellungen werden automatisch gespeichert in `%AppData%\Soundboard\settings.json`
 
+## Sounds online suchen
+
+Über **„Online suchen“** findest du kostenlose Sounds auf [Freesound.org](https://freesound.org), hörst sie mit ▶ vor (nur auf deinen Kopfhörern, Discord hört nichts) und übernimmst sie mit **„Hinzufügen“**.
+
+- Einmalig nötig: ein kostenloser Freesound-Schlüssel. Im Suchfenster auf „Schlüssel holen“ klicken, bei Freesound anmelden, Namen und Beschreibung eintragen und den angezeigten „Client secret/Api key“ einfügen. Er wird nur lokal in `settings.json` gespeichert.
+- Es werden nur Sounds bis 30 Sekunden angezeigt. Übernommen wird die MP3-Vorschau von Freesound (ca. 128 kbit/s), die Dateien liegen in `%AppData%\Soundboard\Online-Sounds`.
+- Jeder Sound zeigt seine Lizenz: **CC0** = frei nutzbar, **CC BY** = Urheber nennen, **NC** = nicht kommerziell. Urheber, Lizenz und Link landen automatisch in `Online-Sounds\Quellen und Lizenzen.txt`.
+
 ## Handy als Fernbedienung
 
 Mit dem Button **„Handy“** oben rechts startet das Soundboard eine kleine Webseite im eigenen WLAN. Dort liegen alle Sounds als große Kacheln (wie ein Stream Deck), dazu ein Stopp-Button und bei vielen Sounds eine Suche.

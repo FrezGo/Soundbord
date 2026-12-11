@@ -26,6 +26,8 @@
                 <Button Content="Handy" Click="Remote_Click" Margin="0,0,8,0"
                         ToolTip="Sounds vom Handy aus auslösen (im selben WLAN)" />
                 <Button Content="Alles stoppen" Click="StopAll_Click" Margin="0,0,8,0" />
+                <Button Content="Online suchen" Click="OnlineSearch_Click" Margin="0,0,8,0"
+                        ToolTip="Kostenlose Sounds auf Freesound.org suchen, vorhören und hinzufügen" />
                 <Button Content="🎲  Zufallsgruppe" Click="AddGroup_Click" Margin="0,0,8,0"
                         ToolTip="Ordner wählen: ein Hotkey spielt dann einen zufälligen Sound daraus (oder der Reihe nach). Ordner kannst du auch ins Fenster ziehen." />
                 <Button Content="+  Sounds hinzufügen" Style="{StaticResource PrimaryButton}" Click="AddSounds_Click" />
