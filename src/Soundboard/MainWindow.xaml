@@ -15,6 +15,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
@@ -25,6 +26,8 @@
                 <Button Content="Handy" Click="Remote_Click" Margin="0,0,8,0"
                         ToolTip="Sounds vom Handy aus auslösen (im selben WLAN)" />
                 <Button Content="Alles stoppen" Click="StopAll_Click" Margin="0,0,8,0" />
+                <Button Content="🎲  Zufallsgruppe" Click="AddGroup_Click" Margin="0,0,8,0"
+                        ToolTip="Ordner wählen: ein Hotkey spielt dann einen zufälligen Sound daraus (oder der Reihe nach). Ordner kannst du auch ins Fenster ziehen." />
                 <Button Content="+  Sounds hinzufügen" Style="{StaticResource PrimaryButton}" Click="AddSounds_Click" />
             </StackPanel>
             <StackPanel VerticalAlignment="Center">
@@ -95,14 +98,75 @@
             </Grid>
         </Border>
 
+        <!-- ========== Zufallsgruppen ========== -->
+        <StackPanel x:Name="GroupsSection" Grid.Row="2" Visibility="Collapsed" Margin="0,0,0,20">
+            <TextBlock Text="Zufallsgruppen" Style="{StaticResource SectionTitle}" Margin="4,0,4,10" />
+            <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <ItemsControl x:Name="GroupList" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border x:Name="Row" CornerRadius="10" Padding="10,8" Margin="0,0,0,4" BorderThickness="1"
+                                    Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}">
+                                <Grid>
+                                    <!-- Leuchtet kurz auf, wenn die Gruppe abgespielt wird -->
+                                    <Border Margin="-10,-8" CornerRadius="9" Background="#2E2E34"
+                                            Opacity="0" IsHitTestVisible="False" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" MinWidth="140" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="160" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <Button Grid.Column="0" Content="▶" Style="{StaticResource RoundButton}" Click="PlayGroup_Click"
+                                                ToolTip="Nächsten Sound aus der Gruppe abspielen" />
+
+                                        <StackPanel Grid.Column="1" Margin="10,0,16,0" VerticalAlignment="Center">
+                                            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBlock Text="{Binding Description}" Foreground="{StaticResource SubtleBrush}" FontSize="11"
+                                                       Margin="2,4,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding FolderPath}" />
+                                        </StackPanel>
+
+                                        <Button Grid.Column="2" Style="{StaticResource GhostButton}" MinWidth="130" Margin="0,0,8,0"
+                                                Click="GroupMode_Click" ToolTip="Umschalten: zufällig oder der Reihe nach">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding ModeIcon}" Margin="0,0,6,0" />
+                                                <TextBlock Text="{Binding ModeText}" />
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button Grid.Column="3" Content="{Binding HotkeyText}" Style="{StaticResource KeyButton}"
+                                                MinWidth="150" Click="SetGroupHotkey_Click" ToolTip="Hotkey festlegen" />
+
+                                        <DockPanel Grid.Column="4" Margin="20,0,12,0" VerticalAlignment="Center">
+                                            <TextBlock DockPanel.Dock="Right" Width="44" TextAlignment="Right" VerticalAlignment="Center"
+                                                       Foreground="{StaticResource MutedBrush}" FontSize="12" FontFamily="{StaticResource MonoFont}"
+                                                       Text="{Binding Volume, StringFormat={}{0:P0}}" />
+                                            <Slider Minimum="0" Maximum="1.5" Value="{Binding Volume}" VerticalAlignment="Center" />
+                                        </DockPanel>
+
+                                        <Button Grid.Column="5" Content="✕" Style="{StaticResource GhostButton}" Width="32" Height="32" Padding="0"
+                                                Click="RemoveGroup_Click" ToolTip="Gruppe entfernen (der Ordner bleibt erhalten)" />
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </StackPanel>
+
         <!-- ========== Sounds: Überschrift ========== -->
-        <DockPanel Grid.Row="2" Margin="4,0,4,10">
+        <DockPanel Grid.Row="3" Margin="4,0,4,10">
             <TextBlock x:Name="CountText" DockPanel.Dock="Right" Foreground="{StaticResource SubtleBrush}" FontSize="12" VerticalAlignment="Center" />
             <TextBlock Text="Sounds" Style="{StaticResource SectionTitle}" />
         </DockPanel>
 
         <!-- ========== Sounds: Liste ========== -->
-        <Grid Grid.Row="3">
+        <Grid Grid.Row="4">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                 <ItemsControl x:Name="SoundList" Focusable="False">
                     <ItemsControl.ItemTemplate>
@@ -197,7 +261,7 @@
         </Grid>
 
         <!-- ========== Fußzeile ========== -->
-        <Border Grid.Row="4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,12,0,0">
+        <Border Grid.Row="5" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,12,0,0">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                     <TextBlock Text="Stopp-Hotkey" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />

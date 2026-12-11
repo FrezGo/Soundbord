@@ -8,6 +8,7 @@ Desktop-Soundboard mit globalen Hotkeys. Die Sounds landen **direkt in Discord**
 - Pro Sound ein globaler Hotkey, der auch funktioniert, wenn Discord oder ein Spiel im Vordergrund ist
 - Lautstärke pro Sound (0 bis 150 %) plus Gesamtlautstärke
 - „Alles stoppen“ als Button und als eigener globaler Hotkey
+- **Zufallsgruppen:** Ordner wählen (Button „Zufallsgruppe“ oder Ordner ins Fenster ziehen), ein Hotkey spielt dann einen zufälligen Sound daraus. Jeder Sound kommt einmal dran, bevor sich etwas wiederholt. Umschaltbar auf „Der Reihe nach“. Neue Dateien im Ordner sind sofort dabei.
 - Ausgabe auf virtuelles Kabel (für Discord) und gleichzeitig auf Kopfhörer zum Mithören
 - Mikrofon-Durchleitung mit eigener Lautstärke
 - Einstellungen werden automatisch gespeichert in `%AppData%\Soundboard\settings.json`
@@ -83,4 +84,4 @@ Sounds ────┤
 - Läuft ein Spiel **als Administrator**, muss evtl. auch das Soundboard als Administrator laufen, damit die Hotkeys greifen.
 - Die Mikrofon-Durchleitung fügt ca. 40–60 ms Latenz hinzu. Wer das nicht will, kann sie ausschalten und stattdessen in Discord Push-to-Talk mit zwei Geräten nutzen (nicht ideal).
 - Die Handy-Seite nutzt einfaches HTTP im WLAN (kein HTTPS). Im eigenen Heimnetz ist das okay, in fremden WLANs (Schule, Hotel) besser ausgeschaltet lassen.
-- Noch nicht drin: Tray-Icon / Minimieren in den Infobereich, Ordner/Kategorien, Sound-Vorschau nur lokal, Autostart.
+- Noch nicht drin: Tray-Icon / Minimieren in den Infobereich, Kategorien, Sound-Vorschau nur lokal, Autostart.

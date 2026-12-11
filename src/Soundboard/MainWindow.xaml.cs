@@ -38,6 +38,7 @@ public partial class MainWindow : Window
         foreach (var sound in _settings.Sounds) AddItem(sound);
         SoundList.ItemsSource = _sounds;
         _sounds.CollectionChanged += (_, _) => UpdateEmptyHint();
+        InitGroups();
         UpdateEmptyHint();
 
         MasterSlider.Value = _settings.MasterVolume;
@@ -191,7 +192,11 @@ public partial class MainWindow : Window
 
     private void Window_Drop(object sender, DragEventArgs e)
     {
-        if (e.Data.GetData(DataFormats.FileDrop) is string[] files) AddFiles(files);
+        if (e.Data.GetData(DataFormats.FileDrop) is not string[] paths) return;
+        // Ordner werden zu Zufallsgruppen, Dateien zu einzelnen Sounds.
+        foreach (var folder in paths.Where(Directory.Exists)) AddGroupFolder(folder);
+        var files = paths.Where(File.Exists).ToList();
+        if (files.Count > 0) AddFiles(files);
     }
 
     private void Play_Click(object sender, RoutedEventArgs e)
@@ -252,11 +257,7 @@ public partial class MainWindow : Window
         if (ItemOf(sender) is not { } item) return;
         if (!CaptureHotkey(item.Name, out var hotkey)) return;
 
-        if (hotkey != null)
-        {
-            foreach (var other in _sounds.Where(s => s != item && s.Hotkey == hotkey)) other.Hotkey = null;
-            if (_settings.StopHotkey == hotkey) { _settings.StopHotkey = null; UpdateStopHotkeyButton(); }
-        }
+        if (hotkey != null) ReleaseHotkey(hotkey.Value);
         item.Hotkey = hotkey;
         RegisterHotkeys();
         ScheduleSave();
@@ -265,8 +266,7 @@ public partial class MainWindow : Window
     private void StopHotkey_Click(object sender, RoutedEventArgs e)
     {
         if (!CaptureHotkey("Alles stoppen", out var hotkey)) return;
-        if (hotkey != null)
-            foreach (var other in _sounds.Where(s => s.Hotkey == hotkey)) other.Hotkey = null;
+        if (hotkey != null) ReleaseHotkey(hotkey.Value);
         _settings.StopHotkey = hotkey;
         UpdateStopHotkeyButton();
         RegisterHotkeys();
@@ -297,6 +297,7 @@ public partial class MainWindow : Window
             if (!_hotkeys.Register(item.Hotkey!.Value, () => Play(current)))
                 failed.Add($"{item.Hotkey} ({item.Name})");
         }
+        RegisterGroupHotkeys(failed);
         if (_settings.StopHotkey is { } stop && !_hotkeys.Register(stop, _engine.StopAll))
             failed.Add($"{stop} (Stopp)");
 
@@ -313,7 +314,7 @@ public partial class MainWindow : Window
 
     private void UpdateEmptyHint()
     {
-        EmptyHint.Visibility = _sounds.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        EmptyHint.Visibility = _sounds.Count == 0 && _groups.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         CountText.Text = _sounds.Count == 1 ? "1 Sound" : $"{_sounds.Count} Sounds";
     }
 
@@ -345,9 +346,9 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Lässt die Zeile eines Sounds kurz aufleuchten, auch wenn er per Hotkey ausgelöst wurde.</summary>
-    private void Flash(SoundItem item)
+    private void Flash(object item, ItemsControl? list = null)
     {
-        if (SoundList.ItemContainerGenerator.ContainerFromItem(item) is not ContentPresenter container) return;
+        if ((list ?? SoundList).ItemContainerGenerator.ContainerFromItem(item) is not ContentPresenter container) return;
         if (VisualTreeHelper.GetChildrenCount(container) == 0 || VisualTreeHelper.GetChild(container, 0) is not Border row) return;
         if (row.Child is not Grid grid || grid.Children.Count == 0 || grid.Children[0] is not Border layer) return;
 
@@ -367,6 +368,7 @@ public partial class MainWindow : Window
         try
         {
             _settings.Sounds = _sounds.ToList();
+            _settings.Groups = _groups.ToList();
             SettingsStore.Save(_settings);
         }
         catch (Exception ex)
