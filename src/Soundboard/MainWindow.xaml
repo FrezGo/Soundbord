@@ -23,6 +23,8 @@
         <DockPanel Grid.Row="0" Margin="0,0,0,20" LastChildFill="True">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button Content="Alles stoppen" Click="StopAll_Click" Margin="0,0,8,0" />
+                <Button Content="Online suchen" Click="OnlineSearch_Click" Margin="0,0,8,0"
+                        ToolTip="Kostenlose Sounds auf Freesound.org suchen, vorhören und hinzufügen" />
                 <Button Content="+  Sounds hinzufügen" Style="{StaticResource PrimaryButton}" Click="AddSounds_Click" />
             </StackPanel>
             <StackPanel VerticalAlignment="Center">

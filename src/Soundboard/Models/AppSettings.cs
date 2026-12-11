@@ -20,6 +20,9 @@ public sealed class AppSettings
     public double MicVolume { get; set; } = 1.0;
     public double MasterVolume { get; set; } = 1.0;
     public bool FirstRun { get; set; } = true;
+
+    /// <summary>Persönlicher, kostenloser API-Schlüssel für die Online-Suche (freesound.org/apiv2/apply).</summary>
+    public string? FreesoundApiKey { get; set; }
 }
 
 public static class SettingsStore
