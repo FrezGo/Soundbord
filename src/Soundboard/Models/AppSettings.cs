@@ -1,12 +1,14 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Soundboard.Audio;
 
 namespace Soundboard.Models;
 
 public sealed class AppSettings
 {
     public List<SoundItem> Sounds { get; set; } = new();
+    public List<SoundGroup> Groups { get; set; } = new();
     public Hotkey? StopHotkey { get; set; }
 
     /// <summary>Ausgabegerät, das Discord als Mikrofon hört (z.B. "CABLE Input").</summary>
@@ -23,6 +25,25 @@ public sealed class AppSettings
 
     /// <summary>Persönlicher, kostenloser API-Schlüssel für die Online-Suche (freesound.org/apiv2/apply).</summary>
     public string? FreesoundApiKey { get; set; }
+
+    /// <summary>Aktuell gewählter Stimmeffekt fürs Mikrofon.</summary>
+    public VoiceEffect VoiceEffect { get; set; } = VoiceEffect.None;
+
+    /// <summary>Globale Hotkeys zum Umschalten der Stimmeffekte.</summary>
+    public List<EffectHotkey> EffectHotkeys { get; set; } = new();
+
+    /// <summary>Handy-Fernbedienung (Webserver im WLAN) beim Start einschalten.</summary>
+    public bool RemoteEnabled { get; set; }
+    public int RemotePort { get; set; } = 8765;
+
+    /// <summary>Zugangscode für die Handy-Seite. Wird beim ersten Einschalten erzeugt.</summary>
+    public string? RemoteToken { get; set; }
+}
+
+public sealed class EffectHotkey
+{
+    public VoiceEffect Effect { get; set; }
+    public Hotkey Hotkey { get; set; }
 }
 
 public static class SettingsStore

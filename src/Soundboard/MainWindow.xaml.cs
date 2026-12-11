@@ -11,6 +11,7 @@ using Soundboard.Audio;
 using Soundboard.Hotkeys;
 using Soundboard.Models;
 using Soundboard.Online;
+using Soundboard.Remote;
 using Soundboard.Themes;
 
 namespace Soundboard;
@@ -24,6 +25,7 @@ public partial class MainWindow : Window
     private readonly AppSettings _settings;
     private readonly DispatcherTimer _saveTimer;
     private GlobalHotkeyManager? _hotkeys;
+    private readonly RemoteServer _remote;
     private bool _loading = true;
 
     public MainWindow()
@@ -37,14 +39,19 @@ public partial class MainWindow : Window
         foreach (var sound in _settings.Sounds) AddItem(sound);
         SoundList.ItemsSource = _sounds;
         _sounds.CollectionChanged += (_, _) => UpdateEmptyHint();
+        InitGroups();
         UpdateEmptyHint();
 
         MasterSlider.Value = _settings.MasterVolume;
         MicSlider.Value = _settings.MicVolume;
         MicCheck.IsChecked = _settings.MicPassthrough;
         _engine.MasterVolume = (float)_settings.MasterVolume;
+        _engine.VoiceEffect = _settings.VoiceEffect;
+        BuildEffectButtons();
         LoadDevices();
         UpdateStopHotkeyButton();
+
+        _remote = new RemoteServer(Dispatcher, RemoteSounds, PlayById, _engine.StopAll);
 
         _loading = false;
         ApplyAudio();
@@ -57,10 +64,12 @@ public partial class MainWindow : Window
         DarkTitleBar.Apply(this);
         _hotkeys = new GlobalHotkeyManager(this);
         RegisterHotkeys();
+        StartRemote();
     }
 
     protected override void OnClosed(EventArgs e)
     {
+        _remote.Dispose();
         _saveTimer.Stop();
         Save();
         _hotkeys?.Dispose();
@@ -199,7 +208,11 @@ public partial class MainWindow : Window
 
     private void Window_Drop(object sender, DragEventArgs e)
     {
-        if (e.Data.GetData(DataFormats.FileDrop) is string[] files) AddFiles(files);
+        if (e.Data.GetData(DataFormats.FileDrop) is not string[] paths) return;
+        // Ordner werden zu Zufallsgruppen, Dateien zu einzelnen Sounds.
+        foreach (var folder in paths.Where(Directory.Exists)) AddGroupFolder(folder);
+        var files = paths.Where(File.Exists).ToList();
+        if (files.Count > 0) AddFiles(files);
     }
 
     private void Play_Click(object sender, RoutedEventArgs e)
@@ -231,6 +244,28 @@ public partial class MainWindow : Window
         }
     }
 
+    // ---------- Handy-Fernbedienung ----------
+
+    private void StartRemote()
+    {
+        _settings.RemoteToken ??= RemoteServer.NewToken();
+        _remote.Token = _settings.RemoteToken;
+        if (_settings.RemoteEnabled && _remote.TryStart(_settings.RemotePort) is { } error)
+            SetStatus(error, StatusKind.Warning);
+    }
+
+    private void Remote_Click(object sender, RoutedEventArgs e) =>
+        new RemoteWindow(this, _remote, _settings, ScheduleSave).ShowDialog();
+
+    private IReadOnlyList<RemoteSound> RemoteSounds() =>
+        _sounds.Select(s => new RemoteSound(RemoteServer.IdFor(s.FilePath), s.Name, s.Hotkey?.ToString())).ToList();
+
+    private void PlayById(string id)
+    {
+        var item = _sounds.FirstOrDefault(s => RemoteServer.IdFor(s.FilePath) == id);
+        if (item != null) Play(item);
+    }
+
     // ---------- Hotkeys ----------
 
     private void SetHotkey_Click(object sender, RoutedEventArgs e)
@@ -238,11 +273,7 @@ public partial class MainWindow : Window
         if (ItemOf(sender) is not { } item) return;
         if (!CaptureHotkey(item.Name, out var hotkey)) return;
 
-        if (hotkey != null)
-        {
-            foreach (var other in _sounds.Where(s => s != item && s.Hotkey == hotkey)) other.Hotkey = null;
-            if (_settings.StopHotkey == hotkey) { _settings.StopHotkey = null; UpdateStopHotkeyButton(); }
-        }
+        if (hotkey != null) ReleaseHotkey(hotkey.Value);
         item.Hotkey = hotkey;
         RegisterHotkeys();
         ScheduleSave();
@@ -251,8 +282,7 @@ public partial class MainWindow : Window
     private void StopHotkey_Click(object sender, RoutedEventArgs e)
     {
         if (!CaptureHotkey("Alles stoppen", out var hotkey)) return;
-        if (hotkey != null)
-            foreach (var other in _sounds.Where(s => s.Hotkey == hotkey)) other.Hotkey = null;
+        if (hotkey != null) ReleaseHotkey(hotkey.Value);
         _settings.StopHotkey = hotkey;
         UpdateStopHotkeyButton();
         RegisterHotkeys();
@@ -283,8 +313,16 @@ public partial class MainWindow : Window
             if (!_hotkeys.Register(item.Hotkey!.Value, () => Play(current)))
                 failed.Add($"{item.Hotkey} ({item.Name})");
         }
+        RegisterGroupHotkeys(failed);
         if (_settings.StopHotkey is { } stop && !_hotkeys.Register(stop, _engine.StopAll))
             failed.Add($"{stop} (Stopp)");
+
+        foreach (var entry in _settings.EffectHotkeys)
+        {
+            var effect = entry.Effect;
+            if (!_hotkeys.Register(entry.Hotkey, () => ToggleVoiceEffect(effect)))
+                failed.Add($"{entry.Hotkey} (Effekt {VoiceEffects.DisplayName(effect)})");
+        }
 
         if (failed.Count > 0)
             SetStatus("Diese Hotkeys sind schon von einem anderen Programm belegt: " + string.Join(", ", failed), StatusKind.Warning);
@@ -293,13 +331,96 @@ public partial class MainWindow : Window
     private void UpdateStopHotkeyButton() =>
         StopHotkeyButton.Content = _settings.StopHotkey?.ToString() ?? "Hotkey festlegen…";
 
+    // ---------- Stimmeffekte ----------
+
+    private void SetVoiceEffect(VoiceEffect effect)
+    {
+        _engine.VoiceEffect = effect;
+        _settings.VoiceEffect = effect;
+        BuildEffectButtons();
+        ScheduleSave();
+
+        if (MicCheck.IsChecked != true || _settings.CableDeviceId == null)
+            SetStatus("Stimmeffekte wirken nur, wenn ein Discord-Ausgang gewählt und „Mikrofon mitsenden“ an ist.", StatusKind.Warning);
+        else
+            SetStatus(effect == VoiceEffect.None ? "Stimmeffekt aus." : $"Stimmeffekt: {VoiceEffects.DisplayName(effect)}", StatusKind.Ok);
+    }
+
+    /// <summary>Hotkey: Effekt einschalten, nochmal drücken schaltet zurück auf normal.</summary>
+    private void ToggleVoiceEffect(VoiceEffect effect) =>
+        SetVoiceEffect(_engine.VoiceEffect == effect ? VoiceEffect.None : effect);
+
+    private void SetEffectHotkey(VoiceEffect effect)
+    {
+        if (!CaptureHotkey("Stimmeffekt „" + VoiceEffects.DisplayName(effect) + "“", out var hotkey)) return;
+
+        _settings.EffectHotkeys.RemoveAll(h => h.Effect == effect || h.Hotkey == hotkey);
+        if (hotkey is { } key)
+        {
+            ReleaseHotkey(key);
+            _settings.EffectHotkeys.Add(new EffectHotkey { Effect = effect, Hotkey = key });
+        }
+        BuildEffectButtons();
+        RegisterHotkeys();
+        ScheduleSave();
+    }
+
+    /// <summary>Eine Taste pro Effekt; der aktive ist weiß hervorgehoben, darunter steht sein Hotkey.</summary>
+    private void BuildEffectButtons()
+    {
+        var active = _engine.VoiceEffect;
+        var text = (Brush)FindResource("TextBrush");
+        var muted = (Brush)FindResource("MutedBrush");
+        var dark = (Brush)FindResource("BgBrush");
+        var subtle = (Brush)FindResource("SubtleBrush");
+
+        EffectPanel.Children.Clear();
+        foreach (var effect in VoiceEffects.All)
+        {
+            bool on = effect == active;
+            var hotkey = _settings.EffectHotkeys.FirstOrDefault(h => h.Effect == effect)?.Hotkey;
+
+            var content = new StackPanel();
+            content.Children.Add(new TextBlock
+            {
+                Text = VoiceEffects.DisplayName(effect),
+                Foreground = on ? dark : text,
+                FontWeight = on ? FontWeights.SemiBold : FontWeights.Medium,
+                HorizontalAlignment = HorizontalAlignment.Center,
+            });
+            content.Children.Add(new TextBlock
+            {
+                Text = hotkey?.ToString() ?? "kein Hotkey",
+                Foreground = on ? dark : (hotkey == null ? subtle : muted),
+                Opacity = on ? 0.7 : 1,
+                FontFamily = (FontFamily)FindResource("MonoFont"),
+                FontSize = 11,
+                Margin = new Thickness(0, 2, 0, 0),
+                HorizontalAlignment = HorizontalAlignment.Center,
+            });
+
+            var button = new Button
+            {
+                Content = content,
+                MinWidth = 104,
+                Padding = new Thickness(14, 7, 14, 7),
+                Margin = new Thickness(0, 0, 8, 8),
+                ToolTip = VoiceEffects.Description(effect) + "\nRechtsklick: Hotkey festlegen",
+            };
+            if (on) button.Style = (Style)FindResource("PrimaryButton");
+            button.Click += (_, _) => SetVoiceEffect(effect);
+            button.MouseRightButtonUp += (_, e) => { e.Handled = true; SetEffectHotkey(effect); };
+            EffectPanel.Children.Add(button);
+        }
+    }
+
     // ---------- Hilfen ----------
 
     private static SoundItem? ItemOf(object sender) => (sender as FrameworkElement)?.DataContext as SoundItem;
 
     private void UpdateEmptyHint()
     {
-        EmptyHint.Visibility = _sounds.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        EmptyHint.Visibility = _sounds.Count == 0 && _groups.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         CountText.Text = _sounds.Count == 1 ? "1 Sound" : $"{_sounds.Count} Sounds";
     }
 
@@ -331,9 +452,9 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Lässt die Zeile eines Sounds kurz aufleuchten, auch wenn er per Hotkey ausgelöst wurde.</summary>
-    private void Flash(SoundItem item)
+    private void Flash(object item, ItemsControl? list = null)
     {
-        if (SoundList.ItemContainerGenerator.ContainerFromItem(item) is not ContentPresenter container) return;
+        if ((list ?? SoundList).ItemContainerGenerator.ContainerFromItem(item) is not ContentPresenter container) return;
         if (VisualTreeHelper.GetChildrenCount(container) == 0 || VisualTreeHelper.GetChild(container, 0) is not Border row) return;
         if (row.Child is not Grid grid || grid.Children.Count == 0 || grid.Children[0] is not Border layer) return;
 
@@ -353,6 +474,7 @@ public partial class MainWindow : Window
         try
         {
             _settings.Sounds = _sounds.ToList();
+            _settings.Groups = _groups.ToList();
             SettingsStore.Save(_settings);
         }
         catch (Exception ex)

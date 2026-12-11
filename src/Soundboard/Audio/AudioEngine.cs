@@ -21,6 +21,8 @@ public sealed class AudioEngine : IDisposable
     private OutputBus? _monitorBus;
     private WasapiCapture? _mic;
     private VolumeSampleProvider? _micVolume;
+    private VoiceEffectSampleProvider? _micEffect;
+    private VoiceEffect _voiceEffect = VoiceEffect.None;
 
     public float MasterVolume { get; set; } = 1f;
 
@@ -28,6 +30,17 @@ public sealed class AudioEngine : IDisposable
     {
         get => _micVolume?.Volume ?? 1f;
         set { if (_micVolume != null) _micVolume.Volume = value; }
+    }
+
+    /// <summary>Stimmeffekt auf dem Mikrofon. Kann jederzeit live umgeschaltet werden.</summary>
+    public VoiceEffect VoiceEffect
+    {
+        get => _voiceEffect;
+        set
+        {
+            _voiceEffect = value;
+            if (_micEffect != null) _micEffect.Effect = value;
+        }
     }
 
     public static List<AudioDevice> GetDevices(DataFlow flow)
@@ -93,7 +106,8 @@ public sealed class AudioEngine : IDisposable
         };
         capture.DataAvailable += (_, e) => buffered.AddSamples(e.Buffer, 0, e.BytesRecorded);
 
-        _micVolume = new VolumeSampleProvider(AudioFormats.ToMixFormat(buffered.ToSampleProvider())) { Volume = volume };
+        _micEffect = new VoiceEffectSampleProvider(AudioFormats.ToMixFormat(buffered.ToSampleProvider()), _voiceEffect);
+        _micVolume = new VolumeSampleProvider(_micEffect) { Volume = volume };
         _cableBus!.SetPermanentInput(_micVolume);
         capture.StartRecording();
         _mic = capture;
@@ -144,6 +158,7 @@ public sealed class AudioEngine : IDisposable
         _mic?.Dispose();
         _mic = null;
         _micVolume = null;
+        _micEffect = null;
         _cableBus?.Dispose();
         _cableBus = null;
         _monitorBus?.Dispose();
