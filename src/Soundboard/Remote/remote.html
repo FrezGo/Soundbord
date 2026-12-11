@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#09090b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Soundboard">
+<title>Soundboard</title>
+<style>
+  :root {
+    --bg: #09090b; --card: #0f0f12; --surface: #18181b; --hover: #202024;
+    --border: #27272a; --border-strong: #3f3f46; --text: #fafafa;
+    --muted: #a1a1aa; --subtle: #71717a; --ok: #4ade80; --warn: #fbbf24; --danger: #f87171;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+    user-select: none; -webkit-user-select: none;
+  }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; flex: 1; letter-spacing: -0.01em; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--subtle); transition: background .3s; }
+  .dot.ok { background: var(--ok); } .dot.bad { background: var(--danger); }
+  .stop {
+    background: var(--surface); color: var(--text); border: 1px solid var(--border-strong);
+    border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 600;
+    transition: transform .1s, background .2s;
+  }
+  .stop:active { transform: scale(.96); background: var(--hover); }
+  input[type=search] {
+    width: 100%; margin-bottom: 14px; padding: 11px 14px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; outline: none;
+  }
+  input[type=search]:focus { border-color: var(--border-strong); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  @media (max-width: 340px) { .grid { grid-template-columns: 1fr 1fr; gap: 8px; } }
+  .tile {
+    position: relative; aspect-ratio: 1 / 1; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 6px;
+    padding: 12px; text-align: left; border-radius: 14px;
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+    font: inherit; font-weight: 600; word-break: break-word;
+    transition: transform .12s ease-out, border-color .2s;
+    animation: in .35s ease-out both;
+  }
+  .tile:active { transform: scale(.95); border-color: var(--border-strong); }
+  .tile .name { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .tile .key {
+    font: 500 11px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--subtle);
+    border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px;
+  }
+  .tile::after {
+    content: ""; position: absolute; inset: 0; background: #fafafa; opacity: 0; pointer-events: none;
+  }
+  .tile.flash::after { animation: flash .6s ease-out; }
+  @keyframes flash { from { opacity: .18; } to { opacity: 0; } }
+  @keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .msg {
+    margin-top: 40px; padding: 28px 20px; text-align: center; color: var(--muted);
+    border: 1px dashed var(--border-strong); border-radius: 14px;
+  }
+  .msg b { display: block; color: var(--text); font-size: 16px; margin-bottom: 6px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <header>
+    <span id="dot" class="dot" title="Verbindung"></span>
+    <h1>Soundboard</h1>
+    <button id="stop" class="stop">Stopp</button>
+  </header>
+  <input id="search" type="search" placeholder="Suchen …" autocomplete="off" hidden>
+  <div id="grid" class="grid"></div>
+  <div id="msg" class="msg" hidden></div>
+
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  if (params.get("k")) localStorage.setItem("soundboard-key", params.get("k"));
+  const key = localStorage.getItem("soundboard-key") || "";
+
+  const grid = document.getElementById("grid");
+  const msg = document.getElementById("msg");
+  const dot = document.getElementById("dot");
+  const search = document.getElementById("search");
+  let sounds = [];
+  let shown = "";
+
+  function message(title, text) {
+    msg.innerHTML = "";
+    const b = document.createElement("b"); b.textContent = title;
+    msg.append(b, document.createTextNode(text));
+    msg.hidden = false;
+  }
+
+  async function api(method, path) {
+    const res = await fetch(path, { method, headers: { "X-Key": key }, cache: "no-store" });
+    if (res.status === 401) {
+      dot.className = "dot bad";
+      throw new Error("auth");
+    }
+    if (!res.ok) throw new Error("http " + res.status);
+    dot.className = "dot ok";
+    return res;
+  }
+
+  function render() {
+    const q = search.value.trim().toLowerCase();
+    const list = q ? sounds.filter(s => s.name.toLowerCase().includes(q)) : sounds;
+    const signature = JSON.stringify(list);
+    if (signature === shown) return; // nichts geändert, Animation nicht neu abspielen
+    shown = signature;
+
+    grid.innerHTML = "";
+    list.forEach((s, i) => {
+      const tile = document.createElement("button");
+      tile.className = "tile";
+      tile.style.animationDelay = Math.min(i * 20, 300) + "ms";
+      const name = document.createElement("span");
+      name.className = "name"; name.textContent = s.name;
+      tile.append(name);
+      if (s.hotkey) {
+        const k = document.createElement("span");
+        k.className = "key"; k.textContent = s.hotkey;
+        tile.append(k);
+      }
+      tile.addEventListener("click", () => play(s.id, tile));
+      grid.append(tile);
+    });
+    search.hidden = sounds.length < 9;
+    if (sounds.length === 0) message("Noch keine Sounds", "Füge am PC Sounds im Soundboard hinzu.");
+    else msg.hidden = true;
+  }
+
+  async function load() {
+    if (!key) {
+      message("Nicht verbunden", "Scanne den QR-Code im Soundboard am PC (Button „Handy“).");
+      return;
+    }
+    try {
+      sounds = await (await api("GET", "/api/sounds")).json();
+      render();
+    } catch (e) {
+      if (e.message === "auth") {
+        message("Code ungültig", "Der Zugangscode hat sich geändert. Scanne den QR-Code im Soundboard am PC neu.");
+      } else {
+        dot.className = "dot bad";
+        message("PC nicht erreichbar", "Läuft das Soundboard und ist die Fernbedienung eingeschaltet? Handy und PC müssen im selben WLAN sein.");
+      }
+      grid.innerHTML = ""; shown = "";
+    }
+  }
+
+  async function play(id, tile) {
+    tile.classList.remove("flash"); void tile.offsetWidth; tile.classList.add("flash");
+    if (navigator.vibrate) navigator.vibrate(12);
+    try { await api("POST", "/api/play?id=" + encodeURIComponent(id)); }
+    catch { load(); }
+  }
+
+  document.getElementById("stop").addEventListener("click", async () => {
+    if (navigator.vibrate) navigator.vibrate([10, 40, 10]);
+    try { await api("POST", "/api/stop"); } catch { load(); }
+  });
+  search.addEventListener("input", render);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+  setInterval(() => { if (!document.hidden) load(); }, 10000);
+  load();
+})();
+</script>
+</body>
+</html>

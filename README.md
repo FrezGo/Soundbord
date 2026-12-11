@@ -12,6 +12,21 @@ Desktop-Soundboard mit globalen Hotkeys. Die Sounds landen **direkt in Discord**
 - Mikrofon-Durchleitung mit eigener Lautstärke
 - Einstellungen werden automatisch gespeichert in `%AppData%\Soundboard\settings.json`
 
+## Handy als Fernbedienung
+
+Mit dem Button **„Handy“** oben rechts startet das Soundboard eine kleine Webseite im eigenen WLAN. Dort liegen alle Sounds als große Kacheln (wie ein Stream Deck), dazu ein Stopp-Button und bei vielen Sounds eine Suche.
+
+1. „Handy“ klicken und oben rechts einschalten.
+2. Den QR-Code mit der Handy-Kamera scannen, die Seite öffnet sich im Browser. Tipp: „Zum Startbildschirm hinzufügen“, dann sieht sie aus wie eine App.
+3. Antippen = Sound läuft am PC (also auch in Discord).
+
+Gut zu wissen:
+- **Handy und PC müssen im selben WLAN sein.** Über das Internet ist die Seite nicht erreichbar.
+- **Windows-Firewall:** Beim ersten Einschalten fragt Windows nach. „Private Netzwerke“ anhaken und „Zugriff zulassen“ klicken. Hast du das weggeklickt: Windows-Suche → „Eine App durch die Windows-Firewall zulassen“ → Soundboard bei „Privat“ anhaken.
+- Dein WLAN muss in Windows als **„Privates Netzwerk“** eingestellt sein (Einstellungen → Netzwerk und Internet → WLAN → Netzwerkprofiltyp). Bei „Öffentlich“ blockt Windows das Handy.
+- **Schutz:** Der QR-Code enthält einen zufälligen Zugangscode. Ohne ihn kann niemand Sounds auslösen, und nach 10 falschen Versuchen wird das Gerät 5 Minuten gesperrt. „Neuen Code erzeugen“ macht alte Links ungültig.
+- Die Einstellung wird gespeichert: War die Fernbedienung an, startet sie beim nächsten Öffnen automatisch mit (Port 8765).
+
 ## Installation
 
 Lade `Soundboard-Setup-x.y.z.exe` herunter (unter „Releases“ oder „Actions“ → letzter Lauf → „Soundboard-Setup“) und starte sie. Der Installer
@@ -67,4 +82,5 @@ Sounds ────┤
 - Nur Windows 10/11, 64 bit.
 - Läuft ein Spiel **als Administrator**, muss evtl. auch das Soundboard als Administrator laufen, damit die Hotkeys greifen.
 - Die Mikrofon-Durchleitung fügt ca. 40–60 ms Latenz hinzu. Wer das nicht will, kann sie ausschalten und stattdessen in Discord Push-to-Talk mit zwei Geräten nutzen (nicht ideal).
+- Die Handy-Seite nutzt einfaches HTTP im WLAN (kein HTTPS). Im eigenen Heimnetz ist das okay, in fremden WLANs (Schule, Hotel) besser ausgeschaltet lassen.
 - Noch nicht drin: Tray-Icon / Minimieren in den Infobereich, Ordner/Kategorien, Sound-Vorschau nur lokal, Autostart.

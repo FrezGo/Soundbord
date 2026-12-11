@@ -22,6 +22,8 @@
         <!-- ========== Kopfzeile ========== -->
         <DockPanel Grid.Row="0" Margin="0,0,0,20" LastChildFill="True">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Handy" Click="Remote_Click" Margin="0,0,8,0"
+                        ToolTip="Sounds vom Handy aus auslösen (im selben WLAN)" />
                 <Button Content="Alles stoppen" Click="StopAll_Click" Margin="0,0,8,0" />
                 <Button Content="+  Sounds hinzufügen" Style="{StaticResource PrimaryButton}" Click="AddSounds_Click" />
             </StackPanel>

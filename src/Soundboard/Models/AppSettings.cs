@@ -20,6 +20,13 @@ public sealed class AppSettings
     public double MicVolume { get; set; } = 1.0;
     public double MasterVolume { get; set; } = 1.0;
     public bool FirstRun { get; set; } = true;
+
+    /// <summary>Handy-Fernbedienung (Webserver im WLAN) beim Start einschalten.</summary>
+    public bool RemoteEnabled { get; set; }
+    public int RemotePort { get; set; } = 8765;
+
+    /// <summary>Zugangscode für die Handy-Seite. Wird beim ersten Einschalten erzeugt.</summary>
+    public string? RemoteToken { get; set; }
 }
 
 public static class SettingsStore
