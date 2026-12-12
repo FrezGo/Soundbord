@@ -64,6 +64,7 @@ public partial class MainWindow : Window
     {
         base.OnSourceInitialized(e);
         DarkTitleBar.Apply(this);
+        DarkTitleBar.RoundCorners(this);
         _hotkeys = new GlobalHotkeyManager(this);
         RegisterHotkeys();
         StartRemote();
@@ -585,6 +586,38 @@ public partial class MainWindow : Window
             _ => Color.FromRgb(0x71, 0x71, 0x7A),
         });
         StatusText.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(250)));
+    }
+
+    // ---------- Eigene Titelleiste ----------
+
+    private void Minimize_Click(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
+
+    private void Maximize_Click(object sender, RoutedEventArgs e)
+    {
+        if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this);
+        else SystemCommands.MaximizeWindow(this);
+    }
+
+    private void Close_Click(object sender, RoutedEventArgs e) => SystemCommands.CloseWindow(this);
+
+    /// <summary>Freie Fläche der Kopfzeile: ziehen verschiebt (inkl. Andocken an den Bildschirmrand), Doppelklick maximiert.</summary>
+    private void Header_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        // Klicks auf Knöpfe nicht abfangen
+        for (var d = e.OriginalSource as DependencyObject; d != null && d != sender; d = VisualTreeHelper.GetParent(d))
+            if (d is System.Windows.Controls.Primitives.ButtonBase) return;
+        if (e.ClickCount == 2) { Maximize_Click(sender, e); return; }
+        try { DragMove(); } catch (InvalidOperationException) { }
+    }
+
+    /// <summary>Maximiert ragt das Fenster ein paar Pixel über den Bildschirm hinaus; der Rand gleicht das aus.</summary>
+    private void Window_StateChanged(object? sender, EventArgs e)
+    {
+        bool max = WindowState == WindowState.Maximized;
+        var border = SystemParameters.WindowResizeBorderThickness;
+        Shell.Margin = max ? new Thickness(border.Left + 4, border.Top + 4, border.Right + 4, border.Bottom + 4) : new Thickness(0);
+        MaximizeButton.Content = max ? "\uE923" : "\uE922";
+        MaximizeButton.ToolTip = max ? "Wiederherstellen" : "Maximieren";
     }
 
     /// <summary>Weiches Einblenden des Fensterinhalts beim Start.</summary>

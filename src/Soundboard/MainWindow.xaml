@@ -5,9 +5,30 @@
         Background="{StaticResource BgBrush}" FontFamily="{StaticResource UiFont}" FontSize="13"
         Foreground="{StaticResource TextBrush}" UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display"
-        AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop">
+        AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop"
+        StateChanged="Window_StateChanged">
 
-    <Grid x:Name="Root" Margin="28,24,28,20" Opacity="0">
+    <!-- Eigene Titelleiste in der App (ohne weißen Windows-Balken). Verschieben, Andocken (Snap) und
+         Größe ändern am Rand macht weiterhin Windows. GlassFrameThickness 1 unten erhält den Fensterschatten. -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="36" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1"
+                      CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Grid x:Name="Shell">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="36" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ========== Titelleiste: freie Fläche zum Ziehen, rechts Minimieren / Maximieren / Schließen ========== -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+            <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" Click="Minimize_Click" ToolTip="Minimieren" />
+            <Button x:Name="MaximizeButton" Style="{StaticResource CaptionButton}" Content="&#xE922;" Click="Maximize_Click" ToolTip="Maximieren" />
+            <Button Style="{StaticResource CaptionCloseButton}" Content="&#xE8BB;" Click="Close_Click" ToolTip="Schließen" />
+        </StackPanel>
+
+    <Grid x:Name="Root" Grid.Row="1" Margin="28,4,28,20" Opacity="0">
         <Grid.RenderTransform>
             <TranslateTransform Y="12" />
         </Grid.RenderTransform>
@@ -22,7 +43,9 @@
         </Grid.RowDefinitions>
 
         <!-- ========== Kopfzeile ========== -->
-        <DockPanel Grid.Row="0" Margin="0,0,0,20" LastChildFill="True">
+        <!-- Leere Stellen der Kopfzeile ziehen das Fenster ebenfalls (Doppelklick: maximieren) -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,20" LastChildFill="True" Background="Transparent"
+                   MouseLeftButtonDown="Header_MouseLeftButtonDown">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button Content="Handy" Click="Remote_Click" Margin="0,0,8,0"
                         ToolTip="Sounds vom Handy aus auslösen (im selben WLAN)" />
@@ -453,5 +476,6 @@
                 </DockPanel>
             </DockPanel>
         </Border>
+    </Grid>
     </Grid>
 </Window>
