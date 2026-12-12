@@ -53,8 +53,18 @@ public partial class MainWindow
         if (dialog.ShowDialog(this) == true) AddGroupFolder(dialog.FolderName);
     }
 
+    private static string GroupKeyOf(SoundGroup group) => "group:" + group.FolderPath;
+
+    /// <summary>Spielt den nächsten Sound der Gruppe, oder stoppt den laufenden, wenn „Nochmal drücken stoppt“ an ist.</summary>
     private void PlayGroup(SoundGroup group)
     {
+        var key = GroupKeyOf(group);
+        if (_settings.ToggleToStop && _engine.Stop(key))
+        {
+            UpdatePlayingState();
+            return;
+        }
+
         var file = group.NextFile();
         if (file == null)
         {
@@ -64,8 +74,9 @@ public partial class MainWindow
 
         try
         {
-            _engine.Play(file, (float)group.Volume);
+            _engine.Play(file, (float)group.Volume, key);
             Flash(group, GroupList);
+            UpdatePlayingState();
             SetStatus($"{group.Name}: {Path.GetFileNameWithoutExtension(file)}");
         }
         catch (Exception ex)

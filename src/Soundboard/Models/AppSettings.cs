@@ -11,6 +11,9 @@ public sealed class AppSettings
     public List<SoundGroup> Groups { get; set; } = new();
     public Hotkey? StopHotkey { get; set; }
 
+    /// <summary>Läuft ein Sound schon, stoppt ein erneuter Druck (Hotkey/Button) ihn, statt ihn doppelt abzuspielen.</summary>
+    public bool ToggleToStop { get; set; } = true;
+
     /// <summary>Ausgabegerät, das Discord als Mikrofon hört (z.B. "CABLE Input").</summary>
     public string? CableDeviceId { get; set; }
 

@@ -20,6 +20,9 @@ public sealed class CachedSound
             data.AddRange(buffer.AsSpan(0, read).ToArray());
         Data = data.ToArray();
     }
+
+    public TimeSpan Duration =>
+        TimeSpan.FromSeconds((double)Data.Length / (AudioEngine.MixFormat.SampleRate * AudioEngine.MixFormat.Channels));
 }
 
 public sealed class CachedSoundSampleProvider : ISampleProvider

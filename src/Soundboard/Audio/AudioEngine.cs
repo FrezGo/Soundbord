@@ -17,6 +17,7 @@ public sealed class AudioEngine : IDisposable
 
     private readonly ConcurrentDictionary<string, CachedSound> _cache = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _lock = new();
+    private readonly Dictionary<string, List<Voice>> _voices = new(StringComparer.OrdinalIgnoreCase);
     private OutputBus? _cableBus;
     private OutputBus? _monitorBus;
     private WasapiCapture? _mic;
@@ -132,14 +133,57 @@ public sealed class AudioEngine : IDisposable
 
     private CachedSound GetSound(string path) => _cache.GetOrAdd(path, p => new CachedSound(p));
 
-    public void Play(string path, float volume)
+    /// <summary>Spielt einen Sound ab. Mit <paramref name="key"/> lässt er sich später gezielt stoppen.</summary>
+    public void Play(string path, float volume, string? key = null)
     {
         var sound = GetSound(path);
         float v = volume * MasterVolume;
         lock (_lock)
         {
-            _cableBus?.Add(new VolumeSampleProvider(new CachedSoundSampleProvider(sound)) { Volume = v });
-            _monitorBus?.Add(new VolumeSampleProvider(new CachedSoundSampleProvider(sound)) { Volume = v });
+            var started = new List<Voice>(2);
+            foreach (var bus in new[] { _cableBus, _monitorBus })
+            {
+                if (bus == null) continue;
+                var voice = new Voice(new VolumeSampleProvider(new CachedSoundSampleProvider(sound)) { Volume = v }, sound.Duration);
+                bus.Add(voice);
+                started.Add(voice);
+            }
+
+            if (key != null && started.Count > 0)
+            {
+                if (!_voices.TryGetValue(key, out var list)) _voices[key] = list = new List<Voice>();
+                list.RemoveAll(x => x.IsFinished);
+                list.AddRange(started);
+            }
+        }
+    }
+
+    /// <summary>Läuft unter diesem Schlüssel gerade noch ein Sound?</summary>
+    public bool IsPlaying(string key)
+    {
+        lock (_lock)
+        {
+            if (!_voices.TryGetValue(key, out var list)) return false;
+            list.RemoveAll(x => x.IsFinished);
+            if (list.Count > 0) return true;
+            _voices.Remove(key);
+            return false;
+        }
+    }
+
+    /// <summary>Stoppt alle Sounds unter diesem Schlüssel. true, wenn etwas lief.</summary>
+    public bool Stop(string key)
+    {
+        lock (_lock)
+        {
+            if (!_voices.Remove(key, out var list)) return false;
+            bool any = false;
+            foreach (var voice in list)
+            {
+                any |= !voice.IsFinished;
+                voice.Stop();
+            }
+            return any;
         }
     }
 
@@ -147,6 +191,8 @@ public sealed class AudioEngine : IDisposable
     {
         lock (_lock)
         {
+            foreach (var voice in _voices.Values.SelectMany(l => l)) voice.Stop();
+            _voices.Clear();
             _cableBus?.StopSounds();
             _monitorBus?.StopSounds();
         }
@@ -154,6 +200,8 @@ public sealed class AudioEngine : IDisposable
 
     private void DisposeDevices()
     {
+        foreach (var voice in _voices.Values.SelectMany(l => l)) voice.Stop();
+        _voices.Clear();
         try { _mic?.StopRecording(); } catch { }
         _mic?.Dispose();
         _mic = null;
@@ -168,6 +216,39 @@ public sealed class AudioEngine : IDisposable
     public void Dispose()
     {
         lock (_lock) DisposeDevices();
+    }
+
+    /// <summary>
+    /// Ein laufender Sound auf einem Ausgang. Stop() lässt ihn beim nächsten Lesen enden,
+    /// der Mixer entfernt ihn dann von selbst. Als Rückfall gilt er nach seiner Länge
+    /// (+1 s) auch dann als fertig, wenn das Gerät hängt und nicht mehr liest.
+    /// </summary>
+    private sealed class Voice : ISampleProvider
+    {
+        private readonly ISampleProvider _source;
+        private readonly long _deadline;
+        private volatile bool _stopped;
+        private volatile bool _ended;
+
+        public Voice(ISampleProvider source, TimeSpan duration)
+        {
+            _source = source;
+            _deadline = Environment.TickCount64 + (long)duration.TotalMilliseconds + 1000;
+        }
+
+        public WaveFormat WaveFormat => _source.WaveFormat;
+
+        public bool IsFinished => _stopped || _ended || Environment.TickCount64 > _deadline;
+
+        public void Stop() => _stopped = true;
+
+        public int Read(float[] buffer, int offset, int count)
+        {
+            if (_stopped) { _ended = true; return 0; }
+            int read = _source.Read(buffer, offset, count);
+            if (read < count) _ended = true; // MixingSampleProvider entfernt den Eingang dann
+            return read;
+        }
     }
 
     /// <summary>Ein Ausgabegerät mit eigenem Mixer, der dauerhaft läuft (Stille, wenn nichts spielt).</summary>

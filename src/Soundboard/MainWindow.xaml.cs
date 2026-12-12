@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     private readonly AudioEngine _engine = new();
     private readonly AppSettings _settings;
     private readonly DispatcherTimer _saveTimer;
+    private readonly DispatcherTimer _playingTimer;
     private GlobalHotkeyManager? _hotkeys;
     private readonly RemoteServer _remote;
     private bool _loading = true;
@@ -35,6 +36,8 @@ public partial class MainWindow : Window
 
         _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); Save(); };
+        _playingTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+        _playingTimer.Tick += (_, _) => UpdatePlayingState();
 
         foreach (var sound in _settings.Sounds) AddItem(sound);
         SoundList.ItemsSource = _sounds;
@@ -45,13 +48,14 @@ public partial class MainWindow : Window
         MasterSlider.Value = _settings.MasterVolume;
         MicSlider.Value = _settings.MicVolume;
         MicCheck.IsChecked = _settings.MicPassthrough;
+        ToggleCheck.IsChecked = _settings.ToggleToStop;
         _engine.MasterVolume = (float)_settings.MasterVolume;
         _engine.VoiceEffect = _settings.VoiceEffect;
         BuildEffectButtons();
         LoadDevices();
         UpdateStopHotkeyButton();
 
-        _remote = new RemoteServer(Dispatcher, RemoteSounds, PlayById, _engine.StopAll);
+        _remote = new RemoteServer(Dispatcher, RemoteSounds, PlayById, StopAll);
 
         _loading = false;
         ApplyAudio();
@@ -70,6 +74,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _remote.Dispose();
+        _playingTimer.Stop();
         _saveTimer.Stop();
         Save();
         _hotkeys?.Dispose();
@@ -133,11 +138,28 @@ public partial class MainWindow : Window
         }
 
         warnings.AddRange(_engine.Configure(cable?.Id, monitor?.Id, mic?.Id, micOn, (float)MicSlider.Value));
+        if (cable?.Id == null || warnings.Count > 0) ShowSettings(true); // Problem gleich sichtbar machen
         if (warnings.Count > 0) SetStatus(string.Join("  ", warnings), StatusKind.Warning);
         else if (cable?.Id != null) SetStatus($"Bereit. Discord hört die Sounds über „{cable.Name}“.", StatusKind.Ok);
     }
 
     private void AudioSetting_Changed(object sender, RoutedEventArgs e) => ApplyAudio();
+
+    private void Settings_Click(object sender, RoutedEventArgs e) =>
+        ShowSettings(SettingsPanel.Visibility != Visibility.Visible);
+
+    /// <summary>Klappt die Geräte-/Mikrofon-Einstellungen in der Audio-Karte auf oder zu.</summary>
+    private void ShowSettings(bool show)
+    {
+        SettingsButton.Content = show ? "⚙  Einstellungen ▴" : "⚙  Einstellungen ▾";
+        if (!show)
+        {
+            SettingsPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+        SettingsPanel.Visibility = Visibility.Visible;
+        SettingsPanel.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = Ease });
+    }
 
     private void MasterSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
@@ -229,14 +251,31 @@ public partial class MainWindow : Window
         ScheduleSave();
     }
 
-    private void StopAll_Click(object sender, RoutedEventArgs e) => _engine.StopAll();
+    private void StopAll_Click(object sender, RoutedEventArgs e) => StopAll();
 
+    private void StopAll()
+    {
+        _engine.StopAll();
+        UpdatePlayingState();
+    }
+
+    private static string KeyOf(SoundItem item) => "sound:" + item.FilePath;
+
+    /// <summary>Spielt einen Sound ab, oder stoppt ihn, wenn er schon läuft und „Nochmal drücken stoppt“ an ist.</summary>
     private void Play(SoundItem item)
     {
+        var key = KeyOf(item);
+        if (_settings.ToggleToStop && _engine.Stop(key))
+        {
+            UpdatePlayingState();
+            return;
+        }
+
         try
         {
-            _engine.Play(item.FilePath, (float)item.Volume);
+            _engine.Play(item.FilePath, (float)item.Volume, key);
             Flash(item);
+            UpdatePlayingState();
         }
         catch (Exception ex)
         {
@@ -314,7 +353,7 @@ public partial class MainWindow : Window
                 failed.Add($"{item.Hotkey} ({item.Name})");
         }
         RegisterGroupHotkeys(failed);
-        if (_settings.StopHotkey is { } stop && !_hotkeys.Register(stop, _engine.StopAll))
+        if (_settings.StopHotkey is { } stop && !_hotkeys.Register(stop, StopAll))
             failed.Add($"{stop} (Stopp)");
 
         foreach (var entry in _settings.EffectHotkeys)
@@ -412,6 +451,22 @@ public partial class MainWindow : Window
             button.MouseRightButtonUp += (_, e) => { e.Handled = true; SetEffectHotkey(effect); };
             EffectPanel.Children.Add(button);
         }
+    }
+
+    private void ToggleCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        _settings.ToggleToStop = ToggleCheck.IsChecked == true;
+        ScheduleSave();
+    }
+
+    /// <summary>Setzt ▶/■ auf den Play-Buttons. Der Timer läuft nur, solange etwas spielt.</summary>
+    private void UpdatePlayingState()
+    {
+        bool any = false;
+        foreach (var s in _sounds) any |= s.IsPlaying = _engine.IsPlaying(KeyOf(s));
+        foreach (var g in _groups) any |= g.IsPlaying = _engine.IsPlaying(GroupKeyOf(g));
+        if (any) _playingTimer.Start(); else _playingTimer.Stop();
     }
 
     // ---------- Hilfen ----------
