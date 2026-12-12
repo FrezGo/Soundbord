@@ -16,6 +16,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
@@ -138,8 +139,23 @@
             </Grid>
         </Border>
 
+        <!-- ========== Boards (Reiter) ========== -->
+        <DockPanel Grid.Row="2" Margin="0,0,0,14">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,0,0,0">
+                <Button Content="Umbenennen" Style="{StaticResource GhostButton}" Padding="10,6" Click="RenameBoard_Click"
+                        ToolTip="Offenes Board umbenennen (oder Doppelklick auf den Reiter)" />
+                <Button Content="Teilen" Style="{StaticResource GhostButton}" Padding="10,6" Click="ShareBoard_Click"
+                        ToolTip="Offenes Board mit allen Sounds als eine .soundboard-Datei speichern, z.B. um sie Freunden zu schicken" />
+                <Button Content="Importieren" Style="{StaticResource GhostButton}" Padding="10,6" Click="ImportBoard_Click"
+                        ToolTip="Ein geteiltes Board (.soundboard) öffnen. Du kannst die Datei auch einfach ins Fenster ziehen." />
+                <Button x:Name="DeleteBoardButton" Content="✕" Style="{StaticResource GhostButton}" Width="32" Height="32" Padding="0"
+                        Click="DeleteBoard_Click" ToolTip="Offenes Board löschen" />
+            </StackPanel>
+            <WrapPanel x:Name="BoardTabs" VerticalAlignment="Center" />
+        </DockPanel>
+
         <!-- ========== Zufallsgruppen ========== -->
-        <StackPanel x:Name="GroupsSection" Grid.Row="2" Visibility="Collapsed" Margin="0,0,0,20">
+        <StackPanel x:Name="GroupsSection" Grid.Row="3" Visibility="Collapsed" Margin="0,0,0,20">
             <TextBlock Text="Zufallsgruppen" Style="{StaticResource SectionTitle}" Margin="4,0,4,10" />
             <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                 <ItemsControl x:Name="GroupList" Focusable="False">
@@ -200,7 +216,7 @@
         </StackPanel>
 
         <!-- ========== Sounds: Überschrift ========== -->
-        <DockPanel Grid.Row="3" Margin="4,0,4,10">
+        <DockPanel Grid.Row="4" Margin="4,0,4,10">
             <!-- Umschalter Liste / Raster -->
             <Border DockPanel.Dock="Right" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}"
                     BorderThickness="1" CornerRadius="8" Padding="2" Margin="14,0,0,0" VerticalAlignment="Center">
@@ -216,7 +232,7 @@
         </DockPanel>
 
         <!-- ========== Sounds: Liste ========== -->
-        <Grid Grid.Row="4">
+        <Grid x:Name="BoardContent" Grid.Row="5">
             <ScrollViewer x:Name="ListScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                 <ItemsControl x:Name="SoundList" Focusable="False">
                     <ItemsControl.ItemTemplate>
@@ -404,7 +420,7 @@
         </Grid>
 
         <!-- ========== Fußzeile ========== -->
-        <Border Grid.Row="5" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,12,0,0">
+        <Border Grid.Row="6" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,12,0,0">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                     <TextBlock Text="Nochmal drücken stoppt" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />

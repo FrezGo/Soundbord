@@ -7,8 +7,41 @@ namespace Soundboard.Models;
 
 public sealed class AppSettings
 {
-    public List<SoundItem> Sounds { get; set; } = new();
-    public List<SoundGroup> Groups { get; set; } = new();
+    /// <summary>Reiter mit eigenen Sounds und Gruppen. Es gibt immer mindestens eins.</summary>
+    public List<Board> Boards { get; set; } = new();
+
+    /// <summary>Index des zuletzt geöffneten Boards.</summary>
+    public int ActiveBoard { get; set; }
+
+    /// <summary>Alt (bis v0.3): Sounds ohne Boards. Wird beim Laden ins erste Board verschoben.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<SoundItem>? Sounds { get; set; }
+
+    /// <summary>Alt (bis v0.3): Gruppen ohne Boards. Wird beim Laden ins erste Board verschoben.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<SoundGroup>? Groups { get; set; }
+
+    /// <summary>Verschiebt alte Sounds/Gruppen ohne Verlust in ein Standard-Board.</summary>
+    /// <returns>true, wenn etwas umgebaut wurde.</returns>
+    public bool MigrateToBoards()
+    {
+        bool legacy = Sounds is { Count: > 0 } || Groups is { Count: > 0 };
+        if (Boards.Count == 0 || legacy)
+        {
+            var target = Boards.FirstOrDefault();
+            if (target == null)
+            {
+                target = new Board { Name = "Mein Board" };
+                Boards.Add(target);
+            }
+            foreach (var s in Sounds ?? new()) target.Sounds.Add(s);
+            foreach (var g in Groups ?? new()) target.Groups.Add(g);
+        }
+        Sounds = null;
+        Groups = null;
+        ActiveBoard = Math.Clamp(ActiveBoard, 0, Boards.Count - 1);
+        return legacy;
+    }
     public Hotkey? StopHotkey { get; set; }
 
     /// <summary>Läuft ein Sound schon, stoppt ein erneuter Druck (Hotkey/Button) ihn, statt ihn doppelt abzuspielen.</summary>
@@ -56,7 +89,7 @@ public sealed class EffectHotkey
 
 public static class SettingsStore
 {
-    private static readonly JsonSerializerOptions Options = new()
+    internal static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,
         Converters = { new JsonStringEnumConverter() },
@@ -70,14 +103,23 @@ public static class SettingsStore
         try
         {
             if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Options) ?? new AppSettings();
+            {
+                var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Options) ?? new AppSettings();
+                // Vor dem Umbau auf Boards eine Sicherung der alten Datei behalten.
+                if (settings.Sounds is { Count: > 0 } || settings.Groups is { Count: > 0 })
+                    try { File.Copy(FilePath, FilePath + ".vor-boards.bak", true); } catch { }
+                settings.MigrateToBoards();
+                return settings;
+            }
         }
         catch
         {
             // Kaputte Datei: Sicherung anlegen und mit leeren Einstellungen starten.
             try { File.Copy(FilePath, FilePath + ".bak", true); } catch { }
         }
-        return new AppSettings();
+        var fresh = new AppSettings();
+        fresh.MigrateToBoards();
+        return fresh;
     }
 
     public static void Save(AppSettings settings)

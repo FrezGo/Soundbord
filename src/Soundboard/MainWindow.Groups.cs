@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
 using Microsoft.Win32;
@@ -9,29 +8,24 @@ namespace Soundboard;
 /// <summary>Gruppen: ein Hotkey spielt einen zufälligen Sound aus einem Ordner (oder der Reihe nach).</summary>
 public partial class MainWindow
 {
-    private readonly ObservableCollection<SoundGroup> _groups = new();
-
-    private void InitGroups()
+    private void AddGroupItem(SoundGroup group)
     {
-        foreach (var group in _settings.Groups) AddGroupItem(group);
-        GroupList.ItemsSource = _groups;
-        _groups.CollectionChanged += (_, _) => { UpdateGroupsVisibility(); UpdateEmptyHint(); };
-        UpdateGroupsVisibility();
+        HookGroup(group);
+        _board.Groups.Add(group);
     }
 
-    private void AddGroupItem(SoundGroup group)
+    private void HookGroup(SoundGroup group)
     {
         group.PropertyChanged += (_, _) => ScheduleSave();
         group.ScanFiles(); // Anzahl für die Anzeige
-        _groups.Add(group);
     }
 
     private void UpdateGroupsVisibility() =>
-        GroupsSection.Visibility = _groups.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        GroupsSection.Visibility = _board.Groups.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     private void AddGroupFolder(string folder)
     {
-        if (_groups.Any(g => string.Equals(g.FolderPath, folder, StringComparison.OrdinalIgnoreCase)))
+        if (_board.Groups.Any(g => string.Equals(g.FolderPath, folder, StringComparison.OrdinalIgnoreCase)))
         {
             SetStatus("Dieser Ordner ist schon eine Gruppe.");
             return;
@@ -112,7 +106,7 @@ public partial class MainWindow
     private void RemoveGroup_Click(object sender, RoutedEventArgs e)
     {
         if (GroupOf(sender) is not { } group) return;
-        _groups.Remove(group);
+        _board.Groups.Remove(group);
         RegisterHotkeys();
         ScheduleSave();
     }
@@ -120,15 +114,15 @@ public partial class MainWindow
     /// <summary>Nimmt eine Tastenkombination allen anderen weg (Sounds, Gruppen, Stopp, Stimmeffekte), damit sie nur einmal belegt ist.</summary>
     private void ReleaseHotkey(Hotkey hotkey)
     {
-        foreach (var s in _sounds.Where(s => s.Hotkey == hotkey)) s.Hotkey = null;
-        foreach (var g in _groups.Where(g => g.Hotkey == hotkey)) g.Hotkey = null;
+        foreach (var s in AllSounds.Where(s => s.Hotkey == hotkey)) s.Hotkey = null;
+        foreach (var g in AllGroups.Where(g => g.Hotkey == hotkey)) g.Hotkey = null;
         if (_settings.StopHotkey == hotkey) { _settings.StopHotkey = null; UpdateStopHotkeyButton(); }
         if (_settings.EffectHotkeys.RemoveAll(h => h.Hotkey == hotkey) > 0) BuildEffectButtons();
     }
 
     private void RegisterGroupHotkeys(List<string> failed)
     {
-        foreach (var group in _groups.Where(g => g.Hotkey != null))
+        foreach (var group in AllGroups.Where(g => g.Hotkey != null))
         {
             var current = group;
             if (!_hotkeys!.Register(group.Hotkey!.Value, () => PlayGroup(current)))
