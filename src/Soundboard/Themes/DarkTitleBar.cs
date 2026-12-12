@@ -14,6 +14,22 @@ public static class DarkTitleBar
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
+    private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+    private const int DWMWCP_ROUND = 2;
+
+    /// <summary>Windows 11: abgerundete Ecken auch bei eigener Titelleiste (WindowChrome). Ältere Windows ignorieren das.</summary>
+    public static void RoundCorners(Window window)
+    {
+        try
+        {
+            var hwnd = new WindowInteropHelper(window).Handle;
+            if (hwnd == IntPtr.Zero) return;
+            int round = DWMWCP_ROUND;
+            DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref round, sizeof(int));
+        }
+        catch { }
+    }
+
     public static void Apply(Window window)
     {
         try
