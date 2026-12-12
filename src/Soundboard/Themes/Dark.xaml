@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ctl="clr-namespace:Soundboard.Controls">
 
     <!-- ===================== Farben ===================== -->
     <Color x:Key="BgColor">#09090B</Color>
@@ -545,6 +546,21 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- Alle Listen scrollen weich (Controls/SmoothScroll.cs) -->
+    <Style TargetType="ScrollViewer">
+        <Setter Property="ctl:SmoothScroll.IsEnabled" Value="True" />
+    </Style>
+
+    <!-- Kopf eines aufklappbaren Bereichs: volle Breite, Titel links, Info + Pfeil rechts -->
+    <Style x:Key="SectionToggle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="10,9" />
+        <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
     <Style TargetType="ScrollBar">
