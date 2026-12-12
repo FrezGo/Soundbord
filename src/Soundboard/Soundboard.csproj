@@ -8,13 +8,17 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Soundboard</RootNamespace>
     <AssemblyName>Soundboard</AssemblyName>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
+    <!-- Eigene Main-Methode (Program.cs), damit Velopack (Updates) vor WPF starten kann. -->
+    <StartupObject>Soundboard.Program</StartupObject>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="NAudio" Version="2.2.1" />
     <PackageReference Include="NAudio.Vorbis" Version="1.5.0" />
     <PackageReference Include="QRCoder" Version="1.6.0" />
+    <!-- Muss zur vpk-Version im Workflow passen (.github/workflows/build.yml). -->
+    <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
 
   <ItemGroup>

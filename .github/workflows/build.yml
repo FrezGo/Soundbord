@@ -2,11 +2,20 @@ name: build
 
 on:
   push:
+    branches: ['**']
   pull_request:
+  # Neue Version: auf GitHub "Draft a new release" mit Tag wie v0.3.1 veröffentlichen.
+  # Dann baut dieser Workflow die Update-Pakete und hängt sie automatisch an das Release.
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
   contents: write
+
+env:
+  # Muss zur Velopack-Paketversion in src/Soundboard/Soundboard.csproj passen.
+  VPK_VERSION: 1.2.161
 
 jobs:
   build:
@@ -16,42 +25,47 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Publish (single exe, self-contained)
-        run: dotnet publish src/Soundboard/Soundboard.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Soundboard-win-x64
-          path: publish/Soundboard.exe
 
-      - name: Read version from csproj
+      - name: Version bestimmen
         id: version
         shell: pwsh
         run: |
-          [xml]$proj = Get-Content src/Soundboard/Soundboard.csproj
-          $v = ($proj.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1)
-          if (-not $v) { $v = "0.0.0" }
+          if ("${{ github.event_name }}" -eq "release") {
+            $v = "${{ github.event.release.tag_name }}".TrimStart('v', 'V')
+          } else {
+            [xml]$proj = Get-Content src/Soundboard/Soundboard.csproj
+            $v = ($proj.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1)
+          }
+          if ($v -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') {
+            Write-Error "Ungültige Version '$v'. Der Tag muss so aussehen: v1.2.3"
+            exit 1
+          }
           "version=$v" >> $env:GITHUB_OUTPUT
-      - name: Install Inno Setup
-        shell: pwsh
-        run: |
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
-      - name: Build installer
-        shell: pwsh
-        run: |
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          & $iscc "/DAppVersion=${{ steps.version.outputs.version }}" "/DSourceExe=..\publish\Soundboard.exe" installer\Soundboard.iss
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publish (self-contained)
+        run: dotnet publish src/Soundboard/Soundboard.csproj -c Release -r win-x64 --self-contained true -p:Version=${{ steps.version.outputs.version }} -o publish
+
+      - name: Install vpk (Velopack)
+        run: dotnet tool install -g vpk --version ${{ env.VPK_VERSION }}
+
+      # Holt das letzte Release, damit vpk ein kleines Delta-Paket (nur Änderungen) bauen kann.
+      - name: Vorherige Version holen
+        if: github.event_name == 'release'
+        continue-on-error: true
+        run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} --outputDir Releases
+
+      - name: Pack (Setup + Update-Pakete)
+        run: vpk pack --packId Soundboard --packVersion ${{ steps.version.outputs.version }} --packDir publish --mainExe Soundboard.exe --packTitle Soundboard --packAuthors FrezGo --outputDir Releases
+
       - uses: actions/upload-artifact@v4
         with:
           name: Soundboard-Setup
-          path: installer-output/*.exe
-
-      # Bei einem Tag wie "v0.2.0" wird automatisch ein GitHub-Release mit der Setup.exe erstellt.
-      - name: Publish GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+          path: Releases/*Setup.exe
+      - uses: actions/upload-artifact@v4
         with:
-          files: |
-            installer-output/*.exe
-            publish/Soundboard.exe
+          name: Soundboard-Portable
+          path: Releases/*Portable.zip
+
+      - name: Update-Pakete ans Release hängen
+        if: github.event_name == 'release'
+        run: vpk upload github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} --tag ${{ github.event.release.tag_name }} --merge --outputDir Releases

@@ -39,13 +39,24 @@ Gut zu wissen:
 
 ## Installation
 
-Lade `Soundboard-Setup-x.y.z.exe` herunter (unter „Releases“ oder „Actions“ → letzter Lauf → „Soundboard-Setup“) und starte sie. Der Installer
-- installiert ohne Admin-Rechte für deinen Benutzer (wahlweise für alle Benutzer),
-- legt einen Startmenü-Eintrag an, auf Wunsch auch eine Desktop-Verknüpfung,
-- trägt das Soundboard unter „Apps & Features“ zum Deinstallieren ein (deine Einstellungen in `%AppData%\Soundboard` bleiben erhalten),
-- prüft, ob VB-CABLE installiert ist, und bietet sonst an, die Downloadseite zu öffnen.
+Lade `Soundboard-win-Setup.exe` von der neuesten [Release-Seite](https://github.com/FrezGo/Soundbord/releases/latest) herunter und starte sie. Das Setup braucht keine Admin-Rechte, installiert nach `%LocalAppData%\Soundboard`, legt Startmenü- und Desktop-Verknüpfung an und trägt das Soundboard unter „Apps & Features“ ein. Deine Einstellungen und Sounds in `%AppData%\Soundboard` bleiben bei Updates und beim Deinstallieren erhalten.
 
-VB-CABLE ist nicht im Installer enthalten, weil die Lizenz von VB-Audio das Weitergeben nur mit gekauften Lizenzen erlaubt.
+Hattest du noch die alte Version 0.2.0 (Inno-Setup) installiert: diese einmal unter „Apps & Features“ deinstallieren, dann das neue Setup starten. Deine Einstellungen bleiben dabei erhalten.
+
+VB-CABLE ist nicht enthalten, weil die Lizenz von VB-Audio das Weitergeben nur mit gekauften Lizenzen erlaubt. Die App weist beim Start darauf hin, wenn es fehlt.
+
+## Updates
+
+Du installierst nur einmal. Danach prüft das Soundboard beim Start selbst, ob es auf GitHub eine neuere Version gibt. Wenn ja, erscheint oben neben dem Titel der Knopf **„Update auf vX.Y.Z“**: ein Klick lädt nur die Änderungen herunter, ersetzt die App und startet sie neu. Mit einem Klick auf die Versionsnummer neben dem Titel prüfst du jederzeit von Hand.
+
+### Neue Version veröffentlichen
+
+1. Auf GitHub → „Releases“ → **„Draft a new release“**.
+2. Bei „Choose a tag“ einen neuen Tag eintippen, z.B. `v0.3.1` (immer höher als der letzte, Format `vX.Y.Z`), Ziel `main`.
+3. Titel und Beschreibung nach Wunsch, dann **„Publish release“**.
+4. Fertig. Der Workflow baut die Version (dauert ein paar Minuten) und hängt Setup und Update-Pakete automatisch an das Release. Danach bieten alle installierten Soundboards das Update an.
+
+Als „Pre-release“ markierte Releases werden nicht als Update angeboten.
 
 ## Einrichtung (einmalig)
 
@@ -72,7 +83,7 @@ Einzelne .exe zum Weitergeben (braucht auf dem Ziel-PC kein .NET):
 dotnet publish src/Soundboard/Soundboard.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 ```
 
-Sobald das Projekt auf GitHub liegt, baut `.github/workflows/build.yml` die .exe automatisch, sie liegt dann unter „Actions“ → letzter Lauf → „Soundboard-win-x64“.
+Bei jedem Push baut `.github/workflows/build.yml` automatisch Setup und portable Version, sie liegen dann unter „Actions“ → letzter Lauf → „Soundboard-Setup“ bzw. „Soundboard-Portable“. Updates innerhalb der App funktionieren nur bei Versionen, die über ein GitHub-Release veröffentlicht wurden.
 
 ## Wie es funktioniert
 
