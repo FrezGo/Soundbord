@@ -134,8 +134,8 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
 
-                                        <Button Grid.Column="0" Content="▶" Style="{StaticResource RoundButton}" Click="PlayGroup_Click"
-                                                ToolTip="Nächsten Sound aus der Gruppe abspielen" />
+                                        <Button Grid.Column="0" Content="{Binding PlayIcon}" Style="{StaticResource RoundButton}" Click="PlayGroup_Click"
+                                                ToolTip="Nächsten Sound aus der Gruppe abspielen (läuft einer, stoppt ein Klick ihn)" />
 
                                         <StackPanel Grid.Column="1" Margin="10,0,16,0" VerticalAlignment="Center">
                                             <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
@@ -205,7 +205,8 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
 
-                                    <Button Grid.Column="0" Content="▶" Style="{StaticResource RoundButton}" Click="Play_Click" ToolTip="Abspielen" />
+                                    <Button Grid.Column="0" Content="{Binding PlayIcon}" Style="{StaticResource RoundButton}" Click="Play_Click"
+                                            ToolTip="Abspielen (läuft er schon, stoppt ein Klick ihn)" />
 
                                     <TextBox Grid.Column="1" Margin="10,0,16,0" VerticalAlignment="Center"
                                              Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding FilePath}" />
@@ -277,6 +278,10 @@
         <Border Grid.Row="5" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,12,0,0">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                    <TextBlock Text="Nochmal drücken stoppt" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <CheckBox x:Name="ToggleCheck" VerticalAlignment="Center" Margin="0,0,24,0"
+                              Checked="ToggleCheck_Changed" Unchecked="ToggleCheck_Changed"
+                              ToolTip="An: Läuft ein Sound schon, stoppt ein erneuter Druck auf seinen Hotkey oder Abspielen-Knopf ihn. Aus: Sounds können sich überlagern." />
                     <TextBlock Text="Stopp-Hotkey" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
                     <Button x:Name="StopHotkeyButton" Style="{StaticResource KeyButton}" MinWidth="140" Click="StopHotkey_Click" />
                 </StackPanel>

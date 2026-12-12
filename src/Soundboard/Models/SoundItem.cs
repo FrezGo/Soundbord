@@ -26,6 +26,18 @@ public sealed class SoundItem : INotifyPropertyChanged
     [JsonIgnore]
     public string HotkeyText => Hotkey?.ToString() ?? "Hotkey festlegen…";
 
+    private bool _isPlaying;
+
+    /// <summary>Läuft gerade (Laufzeitzustand, wird nicht gespeichert). Der Play-Button zeigt dann ■.</summary>
+    [JsonIgnore]
+    public bool IsPlaying
+    {
+        get => _isPlaying;
+        set { if (Set(ref _isPlaying, value)) OnPropertyChanged(nameof(PlayIcon)); }
+    }
+
+    [JsonIgnore] public string PlayIcon => IsPlaying ? "■" : "▶";
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)

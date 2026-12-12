@@ -70,7 +70,13 @@
                         Background="{TemplateBinding Foreground}" Opacity="0" />
                 <ContentPresenter Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"
                                   HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                    <!-- Leerer TextBlock-Stil hebt den globalen (weißen) auf: Text übernimmt die Foreground des Buttons.
+                         Sonst wäre die Schrift auf hellen Buttons (PrimaryButton) weiß auf weiß. -->
+                    <ContentPresenter.Resources>
+                        <Style TargetType="TextBlock" />
+                    </ContentPresenter.Resources>
+                </ContentPresenter>
             </Grid>
         </Border>
         <ControlTemplate.Triggers>
@@ -158,7 +164,7 @@
         <Setter Property="Padding" Value="10,5" />
         <Setter Property="Tag" Value="6" />
         <Setter Property="Background" Value="{StaticResource BgBrush}" />
-        <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
     </Style>
 
     <!-- Runder Play-Button -->
