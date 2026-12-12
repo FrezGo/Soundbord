@@ -36,6 +36,8 @@ public static class BoardPackage
         public string Name { get; set; } = "";
         public string File { get; set; } = "";
         public double Volume { get; set; } = 1.0;
+        public double TrimStart { get; set; }
+        public double TrimEnd { get; set; }
         public Hotkey? Hotkey { get; set; }
     }
 
@@ -70,6 +72,7 @@ public static class BoardPackage
                 manifest.Sounds.Add(new SharedSound
                 {
                     Name = sound.Name, File = entry, Volume = sound.Volume,
+                    TrimStart = sound.TrimStart, TrimEnd = sound.TrimEnd,
                     Hotkey = includeHotkeys ? sound.Hotkey : null,
                 });
             }
@@ -147,6 +150,8 @@ public static class BoardPackage
                 {
                     Name = string.IsNullOrWhiteSpace(sound.Name) ? Path.GetFileNameWithoutExtension(path) : sound.Name,
                     FilePath = path, Volume = Math.Clamp(sound.Volume, 0, 1.5), Hotkey = sound.Hotkey,
+                    TrimStart = double.IsFinite(sound.TrimStart) ? sound.TrimStart : 0,
+                    TrimEnd = double.IsFinite(sound.TrimEnd) ? sound.TrimEnd : 0,
                 });
             }
 

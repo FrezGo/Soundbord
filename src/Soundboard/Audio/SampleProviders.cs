@@ -23,20 +23,43 @@ public sealed class CachedSound
 
     public TimeSpan Duration =>
         TimeSpan.FromSeconds((double)Data.Length / (AudioEngine.MixFormat.SampleRate * AudioEngine.MixFormat.Channels));
+
+    /// <summary>
+    /// Rechnet einen Ausschnitt in Sekunden (Ende 0 = bis Schluss) in Sample-Positionen um,
+    /// auf ganze Stereo-Frames gerundet. Ungültige Angaben ergeben den ganzen Sound.
+    /// </summary>
+    public (long Start, long End) Range(double startSeconds, double endSeconds)
+    {
+        const int perSecond = 48000 * 2;
+        long Pos(double sec) => Math.Clamp((long)(sec * perSecond) / 2 * 2, 0, Data.Length);
+        long start = Pos(startSeconds);
+        long end = endSeconds > 0 ? Pos(endSeconds) : Data.Length;
+        if (end - start < 2) return (0, Data.Length);
+        return (start, end);
+    }
 }
 
 public sealed class CachedSoundSampleProvider : ISampleProvider
 {
     private readonly CachedSound _sound;
+    private readonly long _end;
     private long _position;
 
-    public CachedSoundSampleProvider(CachedSound sound) => _sound = sound;
+    public CachedSoundSampleProvider(CachedSound sound) : this(sound, 0, sound.Data.Length) { }
+
+    /// <summary>Spielt nur die Samples von <paramref name="start"/> bis <paramref name="end"/> (zugeschnitten).</summary>
+    public CachedSoundSampleProvider(CachedSound sound, long start, long end)
+    {
+        _sound = sound;
+        _position = start;
+        _end = end;
+    }
 
     public WaveFormat WaveFormat => AudioEngine.MixFormat;
 
     public int Read(float[] buffer, int offset, int count)
     {
-        long available = _sound.Data.Length - _position;
+        long available = _end - _position;
         int toCopy = (int)Math.Min(available, count);
         if (toCopy <= 0) return 0;
         Array.Copy(_sound.Data, _position, buffer, offset, toCopy);

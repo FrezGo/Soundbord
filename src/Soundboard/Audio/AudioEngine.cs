@@ -133,18 +133,28 @@ public sealed class AudioEngine : IDisposable
 
     private CachedSound GetSound(string path) => _cache.GetOrAdd(path, p => new CachedSound(p));
 
-    /// <summary>Spielt einen Sound ab. Mit <paramref name="key"/> lässt er sich später gezielt stoppen.</summary>
-    public void Play(string path, float volume, string? key = null)
+    /// <summary>Dekodierter Sound (aus dem Cache), z. B. für die Wellenform beim Zuschneiden.</summary>
+    public CachedSound Load(string path) => GetSound(path);
+
+    /// <summary>
+    /// Spielt einen Sound ab. Mit <paramref name="key"/> lässt er sich später gezielt stoppen.
+    /// <paramref name="trimStart"/>/<paramref name="trimEnd"/> (Sekunden, Ende 0 = bis Schluss) spielen nur einen Ausschnitt.
+    /// <paramref name="monitorOnly"/>: nur auf den Kopfhörern (Vorhören), nicht in Discord, außer es gibt keinen Mithör-Ausgang.
+    /// </summary>
+    public void Play(string path, float volume, string? key = null, double trimStart = 0, double trimEnd = 0, bool monitorOnly = false)
     {
         var sound = GetSound(path);
+        var (start, end) = sound.Range(trimStart, trimEnd);
+        var duration = TimeSpan.FromSeconds((end - start) / (double)(MixFormat.SampleRate * MixFormat.Channels));
         float v = volume * MasterVolume;
         lock (_lock)
         {
             var started = new List<Voice>(2);
-            foreach (var bus in new[] { _cableBus, _monitorBus })
+            var buses = monitorOnly && _monitorBus != null ? new[] { _monitorBus } : new[] { _cableBus, _monitorBus };
+            foreach (var bus in buses)
             {
                 if (bus == null) continue;
-                var voice = new Voice(new VolumeSampleProvider(new CachedSoundSampleProvider(sound)) { Volume = v }, sound.Duration);
+                var voice = new Voice(new VolumeSampleProvider(new CachedSoundSampleProvider(sound, start, end)) { Volume = v }, duration);
                 bus.Add(voice);
                 started.Add(voice);
             }
