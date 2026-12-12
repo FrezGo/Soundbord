@@ -14,6 +14,9 @@ public sealed class AppSettings
     /// <summary>Läuft ein Sound schon, stoppt ein erneuter Druck (Hotkey/Button) ihn, statt ihn doppelt abzuspielen.</summary>
     public bool ToggleToStop { get; set; } = true;
 
+    /// <summary>Ansicht der Sounds: Liste (Zeilen) oder Raster (Kacheln).</summary>
+    public SoundView SoundView { get; set; } = SoundView.List;
+
     /// <summary>Ausgabegerät, das Discord als Mikrofon hört (z.B. "CABLE Input").</summary>
     public string? CableDeviceId { get; set; }
 
@@ -42,6 +45,8 @@ public sealed class AppSettings
     /// <summary>Zugangscode für die Handy-Seite. Wird beim ersten Einschalten erzeugt.</summary>
     public string? RemoteToken { get; set; }
 }
+
+public enum SoundView { List, Grid }
 
 public sealed class EffectHotkey
 {

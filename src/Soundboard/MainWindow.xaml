@@ -201,13 +201,23 @@
 
         <!-- ========== Sounds: Überschrift ========== -->
         <DockPanel Grid.Row="3" Margin="4,0,4,10">
+            <!-- Umschalter Liste / Raster -->
+            <Border DockPanel.Dock="Right" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}"
+                    BorderThickness="1" CornerRadius="8" Padding="2" Margin="14,0,0,0" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="ListViewButton" Content="☰  Liste" Click="ListView_Click" Padding="10,4" FontSize="12"
+                            ToolTip="Listenansicht: Name, Hotkey und Lautstärke pro Zeile" />
+                    <Button x:Name="GridViewButton" Content="▦  Raster" Click="GridView_Click" Padding="10,4" FontSize="12" Margin="2,0,0,0"
+                            ToolTip="Rasteransicht: große Kacheln, Klick auf eine Kachel spielt den Sound" />
+                </StackPanel>
+            </Border>
             <TextBlock x:Name="CountText" DockPanel.Dock="Right" Foreground="{StaticResource SubtleBrush}" FontSize="12" VerticalAlignment="Center" />
             <TextBlock Text="Sounds" Style="{StaticResource SectionTitle}" />
         </DockPanel>
 
         <!-- ========== Sounds: Liste ========== -->
         <Grid Grid.Row="4">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <ScrollViewer x:Name="ListScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                 <ItemsControl x:Name="SoundList" Focusable="False">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -280,6 +290,98 @@
                                                             To="#00000000" Duration="0:0:0.3" />
                                             <ColorAnimation Storyboard.TargetName="Row" Storyboard.TargetProperty="(Border.BorderBrush).(SolidColorBrush.Color)"
                                                             To="#00000000" Duration="0:0:0.3" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- ========== Sounds: Raster ========== -->
+            <ScrollViewer x:Name="GridScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          Focusable="False" Visibility="Collapsed">
+                <ItemsControl x:Name="SoundGrid" Focusable="False" Margin="0,0,-10,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border x:Name="Row" Width="176" Height="132" CornerRadius="12" Padding="12" Margin="0,0,10,10"
+                                    BorderThickness="1" Cursor="Hand" Opacity="0" MouseLeftButtonUp="Tile_Click"
+                                    ToolTip="{Binding FilePath}">
+                                <Border.Background>
+                                    <SolidColorBrush Color="{StaticResource CardColor}" />
+                                </Border.Background>
+                                <Border.BorderBrush>
+                                    <SolidColorBrush Color="{StaticResource BorderColor}" />
+                                </Border.BorderBrush>
+                                <Border.RenderTransform>
+                                    <TranslateTransform Y="8" />
+                                </Border.RenderTransform>
+                                <Grid>
+                                    <!-- Leuchtet kurz auf, wenn der Sound abgespielt wird (muss das erste Kind sein, siehe Flash) -->
+                                    <Border x:Name="FlashLayer" Margin="-12" CornerRadius="11" Background="#2E2E34"
+                                            Opacity="0" IsHitTestVisible="False" />
+                                    <!-- Heller Rand, solange der Sound läuft -->
+                                    <Border x:Name="PlayingRing" Margin="-13" CornerRadius="12" BorderThickness="1"
+                                            BorderBrush="{StaticResource MutedBrush}" Opacity="0" IsHitTestVisible="False" />
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="*" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+
+                                        <DockPanel Grid.Row="0">
+                                            <Button DockPanel.Dock="Right" Content="✕" Style="{StaticResource GhostButton}" Width="26" Height="26"
+                                                    Padding="0" FontSize="11" Click="Remove_Click" ToolTip="Entfernen" VerticalAlignment="Top" />
+                                            <Button Content="{Binding PlayIcon}" Style="{StaticResource RoundButton}" Click="Play_Click"
+                                                    HorizontalAlignment="Left" ToolTip="Abspielen (läuft er schon, stoppt ein Klick ihn)" />
+                                        </DockPanel>
+
+                                        <TextBlock Grid.Row="1" Text="{Binding Name}" FontWeight="SemiBold" FontSize="13"
+                                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="36"
+                                                   VerticalAlignment="Center" Margin="2,6,2,6" />
+
+                                        <Button Grid.Row="2" Content="{Binding HotkeyText}" Style="{StaticResource KeyButton}"
+                                                HorizontalAlignment="Stretch" Click="SetHotkey_Click" ToolTip="Hotkey festlegen" />
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                    <Setter TargetName="PlayingRing" Property="Opacity" Value="1" />
+                                </DataTrigger>
+                                <EventTrigger RoutedEvent="FrameworkElement.Loaded" SourceName="Row">
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Row" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.3" />
+                                            <DoubleAnimation Storyboard.TargetName="Row" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                                             To="0" Duration="0:0:0.35" EasingFunction="{StaticResource Ease}" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                                <EventTrigger RoutedEvent="UIElement.MouseEnter" SourceName="Row">
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <ColorAnimation Storyboard.TargetName="Row" Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
+                                                            To="{StaticResource SurfaceColor}" Duration="0:0:0.15" />
+                                            <ColorAnimation Storyboard.TargetName="Row" Storyboard.TargetProperty="(Border.BorderBrush).(SolidColorBrush.Color)"
+                                                            To="{StaticResource BorderStrongColor}" Duration="0:0:0.15" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                                <EventTrigger RoutedEvent="UIElement.MouseLeave" SourceName="Row">
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <ColorAnimation Storyboard.TargetName="Row" Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
+                                                            To="{StaticResource CardColor}" Duration="0:0:0.3" />
+                                            <ColorAnimation Storyboard.TargetName="Row" Storyboard.TargetProperty="(Border.BorderBrush).(SolidColorBrush.Color)"
+                                                            To="{StaticResource BorderColor}" Duration="0:0:0.3" />
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </EventTrigger>

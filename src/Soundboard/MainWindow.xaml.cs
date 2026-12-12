@@ -41,6 +41,8 @@ public partial class MainWindow : Window
 
         foreach (var sound in _settings.Sounds) AddItem(sound);
         SoundList.ItemsSource = _sounds;
+        SoundGrid.ItemsSource = _sounds;
+        ApplySoundView(_settings.SoundView);
         _sounds.CollectionChanged += (_, _) => UpdateEmptyHint();
         InitGroups();
         UpdateEmptyHint();
@@ -242,6 +244,42 @@ public partial class MainWindow : Window
     {
         if (ItemOf(sender) is { } item) Play(item);
     }
+
+    /// <summary>Klick auf eine freie Stelle der Kachel spielt den Sound (Buttons darin behandeln ihre Klicks selbst).</summary>
+    private void Tile_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (ItemOf(sender) is { } item) Play(item);
+    }
+
+    // ---------- Ansicht: Liste / Raster ----------
+
+    private void ListView_Click(object sender, RoutedEventArgs e) => SetSoundView(SoundView.List);
+    private void GridView_Click(object sender, RoutedEventArgs e) => SetSoundView(SoundView.Grid);
+
+    private void SetSoundView(SoundView view)
+    {
+        if (_settings.SoundView == view) return;
+        _settings.SoundView = view;
+        ApplySoundView(view);
+        ScheduleSave();
+    }
+
+    private void ApplySoundView(SoundView view)
+    {
+        bool grid = view == SoundView.Grid;
+        ListScroller.Visibility = grid ? Visibility.Collapsed : Visibility.Visible;
+        GridScroller.Visibility = grid ? Visibility.Visible : Visibility.Collapsed;
+
+        // Aktive Ansicht: dunkle Fläche mit Rand, inaktive: nur Text (Ghost). Beide mit gut lesbarer Schrift.
+        var ghost = (Style)FindResource("GhostButton");
+        ListViewButton.Style = grid ? ghost : null;
+        GridViewButton.Style = grid ? null : ghost;
+
+        var shown = grid ? GridScroller : ListScroller;
+        shown.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = Ease });
+    }
+
+    private ItemsControl ActiveSoundList => _settings.SoundView == SoundView.Grid ? SoundGrid : SoundList;
 
     private void Remove_Click(object sender, RoutedEventArgs e)
     {
@@ -510,7 +548,7 @@ public partial class MainWindow : Window
     /// <summary>Lässt die Zeile eines Sounds kurz aufleuchten, auch wenn er per Hotkey ausgelöst wurde.</summary>
     private void Flash(object item, ItemsControl? list = null)
     {
-        if ((list ?? SoundList).ItemContainerGenerator.ContainerFromItem(item) is not ContentPresenter container) return;
+        if ((list ?? ActiveSoundList).ItemContainerGenerator.ContainerFromItem(item) is not ContentPresenter container) return;
         if (VisualTreeHelper.GetChildrenCount(container) == 0 || VisualTreeHelper.GetChild(container, 0) is not Border row) return;
         if (row.Child is not Grid grid || grid.Children.Count == 0 || grid.Children[0] is not Border layer) return;
 
