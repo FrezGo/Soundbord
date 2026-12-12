@@ -55,7 +55,7 @@ jobs:
         run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} --outputDir Releases
 
       - name: Pack (Setup + Update-Pakete)
-        run: vpk pack --packId Soundboard --packVersion ${{ steps.version.outputs.version }} --packDir publish --mainExe Soundboard.exe --packTitle Soundboard --packAuthors FrezGo --outputDir Releases
+        run: vpk pack --packId Soundboard --packVersion ${{ steps.version.outputs.version }} --packDir publish --mainExe Soundboard.exe --packTitle Soundboard --packAuthors FrezGo --icon src/Soundboard/Assets/app.ico --outputDir Releases
 
       - uses: actions/upload-artifact@v4
         with:
