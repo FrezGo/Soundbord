@@ -62,6 +62,9 @@ public sealed class AppSettings
 
     public string? MicDeviceId { get; set; }
     public bool MicPassthrough { get; set; } = true;
+
+    /// <summary>Sounds auch über das virtuelle Kabel an Discord senden. Aus: nur selbst hören.</summary>
+    public bool SendSoundsToDiscord { get; set; } = true;
     public double MicVolume { get; set; } = 1.0;
     public double MasterVolume { get; set; } = 1.0;
     public bool FirstRun { get; set; } = true;

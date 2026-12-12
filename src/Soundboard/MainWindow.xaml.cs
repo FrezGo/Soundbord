@@ -45,6 +45,8 @@ public partial class MainWindow : Window
         MasterSlider.Value = _settings.MasterVolume;
         MicSlider.Value = _settings.MicVolume;
         MicCheck.IsChecked = _settings.MicPassthrough;
+        SendSoundsCheck.IsChecked = _settings.SendSoundsToDiscord;
+        _engine.SendSoundsToCable = _settings.SendSoundsToDiscord;
         ToggleCheck.IsChecked = _settings.ToggleToStop;
         AllBoardsCheck.IsChecked = _settings.HotkeysAllBoards;
         _engine.MasterVolume = (float)_settings.MasterVolume;
@@ -144,6 +146,16 @@ public partial class MainWindow : Window
     }
 
     private void AudioSetting_Changed(object sender, RoutedEventArgs e) => ApplyAudio();
+
+    private void SendSoundsCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        bool on = SendSoundsCheck.IsChecked == true;
+        _settings.SendSoundsToDiscord = on;
+        _engine.SendSoundsToCable = on;
+        ScheduleSave();
+        SetStatus(on ? "Sounds gehen wieder an Discord." : "Sounds hörst jetzt nur du, Discord hört sie nicht.", StatusKind.Ok);
+    }
 
     private void Settings_Click(object sender, RoutedEventArgs e) =>
         ShowSettings(SettingsPanel.Visibility != Visibility.Visible);
