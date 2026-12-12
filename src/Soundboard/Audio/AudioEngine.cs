@@ -27,6 +27,9 @@ public sealed class AudioEngine : IDisposable
 
     public float MasterVolume { get; set; } = 1f;
 
+    /// <summary>Aus: Sounds laufen nur auf dem Mithör-Ausgang, Discord hört sie nicht (das Mikro bleibt aktiv).</summary>
+    public bool SendSoundsToCable { get; set; } = true;
+
     public float MicVolume
     {
         get => _micVolume?.Volume ?? 1f;
@@ -141,7 +144,7 @@ public sealed class AudioEngine : IDisposable
         lock (_lock)
         {
             var started = new List<Voice>(2);
-            foreach (var bus in new[] { _cableBus, _monitorBus })
+            foreach (var bus in new[] { SendSoundsToCable ? _cableBus : null, _monitorBus })
             {
                 if (bus == null) continue;
                 var voice = new Voice(new VolumeSampleProvider(new CachedSoundSampleProvider(sound)) { Volume = v }, sound.Duration);

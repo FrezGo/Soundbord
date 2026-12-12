@@ -88,6 +88,13 @@
                 <DockPanel Grid.Row="0" Grid.ColumnSpan="5" Margin="0,0,0,16">
                     <Button x:Name="SettingsButton" DockPanel.Dock="Right" Content="⚙  Einstellungen ▾" Click="Settings_Click"
                             Padding="12,5" ToolTip="Ausgabegeräte und Mikrofon einstellen" />
+                    <!-- Sounds an Discord senden oder nur selbst hören -->
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,20,0">
+                        <TextBlock Text="Sounds an Discord senden" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <CheckBox x:Name="SendSoundsCheck" VerticalAlignment="Center"
+                                  Checked="SendSoundsCheck_Changed" Unchecked="SendSoundsCheck_Changed"
+                                  ToolTip="An: Die Sounds gehen über dein Mikrofon an Discord und du hörst sie selbst. Aus: Nur du hörst sie, deine Stimme geht weiter an Discord." />
+                    </StackPanel>
                     <TextBlock Text="Audio" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
                 </DockPanel>
 
