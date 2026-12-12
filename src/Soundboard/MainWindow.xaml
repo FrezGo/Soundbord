@@ -106,6 +106,16 @@
                             <ComboBox x:Name="MicCombo" SelectionChanged="AudioSetting_Changed" />
                         </StackPanel>
 
+                        <!-- Wiedergabe -->
+                        <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,20,0,0">
+                            <DockPanel>
+                                <CheckBox x:Name="ToggleCheck" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                          Checked="ToggleCheck_Changed" Unchecked="ToggleCheck_Changed"
+                                          ToolTip="An: Läuft ein Sound schon, stoppt ein erneuter Druck auf seinen Hotkey oder Abspielen-Knopf ihn. Aus: Sounds können sich überlagern." />
+                                <TextBlock Text="Nochmal drücken stoppt" Style="{StaticResource LabelText}" Margin="0" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </StackPanel>
+
                         <StackPanel Grid.Row="1" Grid.Column="4" Margin="0,20,0,0">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding Value, ElementName=MicSlider, StringFormat={}{0:P0}}"
@@ -423,10 +433,6 @@
         <Border Grid.Row="6" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,12,0,0">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
-                    <TextBlock Text="Nochmal drücken stoppt" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                    <CheckBox x:Name="ToggleCheck" VerticalAlignment="Center" Margin="0,0,24,0"
-                              Checked="ToggleCheck_Changed" Unchecked="ToggleCheck_Changed"
-                              ToolTip="An: Läuft ein Sound schon, stoppt ein erneuter Druck auf seinen Hotkey oder Abspielen-Knopf ihn. Aus: Sounds können sich überlagern." />
                     <TextBlock Text="Stopp-Hotkey" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
                     <Button x:Name="StopHotkeyButton" Style="{StaticResource KeyButton}" MinWidth="140" Click="StopHotkey_Click" />
                 </StackPanel>

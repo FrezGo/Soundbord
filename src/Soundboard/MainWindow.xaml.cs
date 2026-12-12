@@ -145,7 +145,7 @@ public partial class MainWindow : Window
     private void Settings_Click(object sender, RoutedEventArgs e) =>
         ShowSettings(SettingsPanel.Visibility != Visibility.Visible);
 
-    /// <summary>Klappt die Geräte-/Mikrofon-Einstellungen in der Audio-Karte auf oder zu.</summary>
+    /// <summary>Klappt die Einstellungen (Geräte, Mikrofon, Nochmal drücken stoppt) in der Audio-Karte auf oder zu.</summary>
     private void ShowSettings(bool show)
     {
         SettingsButton.Content = show ? "⚙  Einstellungen ▴" : "⚙  Einstellungen ▾";
