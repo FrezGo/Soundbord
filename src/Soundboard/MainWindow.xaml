@@ -116,6 +116,16 @@
                             </DockPanel>
                         </StackPanel>
 
+                        <!-- Hotkeys: global oder pro Board -->
+                        <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,20,0,0">
+                            <DockPanel>
+                                <CheckBox x:Name="AllBoardsCheck" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                          Checked="AllBoardsCheck_Changed" Unchecked="AllBoardsCheck_Changed"
+                                          ToolTip="An: Die Hotkeys aller Boards funktionieren immer, jede Taste gibt es nur einmal. Aus: Nur die Hotkeys des offenen Boards sind aktiv, dieselbe Taste kann in jedem Board einen anderen Sound spielen. Stopp und Stimmeffekte gelten immer." />
+                                <TextBlock Text="Hotkeys aller Boards aktiv" Style="{StaticResource LabelText}" Margin="0" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </StackPanel>
+
                         <StackPanel Grid.Row="1" Grid.Column="4" Margin="0,20,0,0">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding Value, ElementName=MicSlider, StringFormat={}{0:P0}}"

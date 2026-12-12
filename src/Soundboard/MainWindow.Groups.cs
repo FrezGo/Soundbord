@@ -111,22 +111,16 @@ public partial class MainWindow
         ScheduleSave();
     }
 
-    /// <summary>Nimmt eine Tastenkombination allen anderen weg (Sounds, Gruppen, Stopp, Stimmeffekte), damit sie nur einmal belegt ist.</summary>
-    private void ReleaseHotkey(Hotkey hotkey)
+    /// <summary>Nimmt eine Tastenkombination allen anderen weg (Sounds, Gruppen, Stopp, Stimmeffekte), damit sie nur einmal belegt ist.
+    /// Bei Hotkeys pro Board nur im offenen Board; everywhere (Stopp, Stimmeffekte) räumt alle Boards.</summary>
+    private void ReleaseHotkey(Hotkey hotkey, bool everywhere = false)
     {
-        foreach (var s in AllSounds.Where(s => s.Hotkey == hotkey)) s.Hotkey = null;
-        foreach (var g in AllGroups.Where(g => g.Hotkey == hotkey)) g.Hotkey = null;
+        bool all = everywhere || _settings.HotkeysAllBoards;
+        IEnumerable<SoundItem> sounds = all ? AllSounds : _board.Sounds;
+        IEnumerable<SoundGroup> groups = all ? AllGroups : _board.Groups;
+        foreach (var s in sounds.Where(s => s.Hotkey == hotkey)) s.Hotkey = null;
+        foreach (var g in groups.Where(g => g.Hotkey == hotkey)) g.Hotkey = null;
         if (_settings.StopHotkey == hotkey) { _settings.StopHotkey = null; UpdateStopHotkeyButton(); }
         if (_settings.EffectHotkeys.RemoveAll(h => h.Hotkey == hotkey) > 0) BuildEffectButtons();
-    }
-
-    private void RegisterGroupHotkeys(List<string> failed)
-    {
-        foreach (var group in AllGroups.Where(g => g.Hotkey != null))
-        {
-            var current = group;
-            if (!_hotkeys!.Register(group.Hotkey!.Value, () => PlayGroup(current)))
-                failed.Add($"{group.Hotkey} ({group.Name})");
-        }
     }
 }
