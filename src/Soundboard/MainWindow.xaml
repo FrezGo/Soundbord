@@ -32,7 +32,15 @@
                         ToolTip="Ordner wählen: ein Hotkey spielt dann einen zufälligen Sound daraus (oder der Reihe nach). Ordner kannst du auch ins Fenster ziehen." />
                 <Button Content="+  Sounds hinzufügen" Style="{StaticResource PrimaryButton}" Click="AddSounds_Click" />
             </StackPanel>
-            <TextBlock Text="Soundboard" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Soundboard" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Button x:Name="VersionButton" Style="{StaticResource GhostButton}" Click="CheckUpdates_Click"
+                        Margin="6,3,0,0" Padding="6,3" FontSize="12" VerticalAlignment="Center"
+                        ToolTip="Auf Updates prüfen" />
+                <Button x:Name="UpdateButton" Style="{StaticResource PrimaryButton}" Click="Update_Click"
+                        Margin="6,2,0,0" Padding="10,4" FontSize="12" VerticalAlignment="Center"
+                        Visibility="Collapsed" ToolTip="Neue Version herunterladen und neu starten. Deine Sounds und Einstellungen bleiben erhalten." />
+            </StackPanel>
         </DockPanel>
 
         <!-- ========== Audio-Karte ========== -->

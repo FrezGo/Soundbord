@@ -60,6 +60,7 @@ public partial class MainWindow : Window
         _loading = false;
         ApplyAudio();
         Loaded += (_, _) => FadeIn();
+        InitUpdates();
     }
 
     protected override void OnSourceInitialized(EventArgs e)
