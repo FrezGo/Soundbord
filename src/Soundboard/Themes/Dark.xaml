@@ -156,6 +156,21 @@
         <Setter Property="Padding" Value="8" />
     </Style>
 
+    <!-- Segment-Umschalter (z. B. Liste/Raster): aktiv = dunkle Fläche mit Rand, weiße Schrift; inaktiv = nur gedämpfter Text -->
+    <Style x:Key="SegmentActiveButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="{StaticResource HoverBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        <Setter Property="Tag" Value="6" />
+    </Style>
+
+    <Style x:Key="SegmentButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+        <Setter Property="Tag" Value="6" />
+    </Style>
+
     <!-- Hotkey als Tastenkappe -->
     <Style x:Key="KeyButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />

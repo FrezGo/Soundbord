@@ -8,9 +8,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Soundboard</RootNamespace>
     <AssemblyName>Soundboard</AssemblyName>
-    <Version>0.4.0</Version>
+    <Version>0.4.1</Version>
     <!-- Eigene Main-Methode (Program.cs), damit Velopack (Updates) vor WPF starten kann. -->
     <StartupObject>Soundboard.Program</StartupObject>
+    <!-- App-Icon: exe, Taskleiste, Startmenü (Assets/app.ico) -->
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -22,6 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Resource Include="Assets\app.ico" />
     <EmbeddedResource Include="Remote\remote.html" LogicalName="Soundboard.Remote.remote.html" />
   </ItemGroup>
 
