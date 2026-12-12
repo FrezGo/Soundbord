@@ -160,17 +160,26 @@ public partial class MainWindow : Window
     private void Settings_Click(object sender, RoutedEventArgs e) =>
         ShowSettings(SettingsPanel.Visibility != Visibility.Visible);
 
-    /// <summary>Klappt die Einstellungen (Geräte, Mikrofon, Nochmal drücken stoppt) in der Audio-Karte auf oder zu.</summary>
-    private void ShowSettings(bool show)
+    private void EffectsToggle_Click(object sender, RoutedEventArgs e) =>
+        ShowSection(EffectsPanel, EffectsChevron, EffectsPanel.Visibility != Visibility.Visible);
+
+    /// <summary>Klappt die Einstellungen (Geräte, Mikrofon, Hotkeys, Wiedergabe) in der Audio-Karte auf oder zu.</summary>
+    private void ShowSettings(bool show) => ShowSection(SettingsPanel, SettingsChevron, show);
+
+    /// <summary>Auf-/Zuklappen eines Bereichs der Audio-Karte; beide starten eingeklappt, damit mehr Platz für Sounds bleibt.</summary>
+    private void ShowSection(FrameworkElement panel, TextBlock chevron, bool show)
     {
-        SettingsButton.Content = show ? "⚙  Einstellungen ▴" : "⚙  Einstellungen ▾";
+        chevron.Text = show ? "▴" : "▾";
         if (!show)
         {
-            SettingsPanel.Visibility = Visibility.Collapsed;
+            panel.Visibility = Visibility.Collapsed;
             return;
         }
-        SettingsPanel.Visibility = Visibility.Visible;
-        SettingsPanel.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = Ease });
+        if (panel.Visibility == Visibility.Visible) return;
+        panel.Visibility = Visibility.Visible;
+        panel.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = Ease });
+        if (panel.RenderTransform is not TranslateTransform) panel.RenderTransform = new TranslateTransform();
+        panel.RenderTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-6, 0, TimeSpan.FromMilliseconds(200)) { EasingFunction = Ease });
     }
 
     private void MasterSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -524,6 +533,7 @@ public partial class MainWindow : Window
         var dark = (Brush)FindResource("BgBrush");
         var subtle = (Brush)FindResource("SubtleBrush");
 
+        EffectsInfo.Text = active == VoiceEffect.None ? "aus" : VoiceEffects.DisplayName(active);
         EffectPanel.Children.Clear();
         foreach (var effect in VoiceEffects.All)
         {
