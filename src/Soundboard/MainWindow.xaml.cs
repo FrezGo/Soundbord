@@ -45,6 +45,7 @@ public partial class MainWindow : Window
         MicSlider.Value = _settings.MicVolume;
         MicCheck.IsChecked = _settings.MicPassthrough;
         ToggleCheck.IsChecked = _settings.ToggleToStop;
+        AllBoardsCheck.IsChecked = _settings.HotkeysAllBoards;
         _engine.MasterVolume = (float)_settings.MasterVolume;
         _engine.VoiceEffect = _settings.VoiceEffect;
         BuildEffectButtons();
@@ -137,7 +138,7 @@ public partial class MainWindow : Window
         warnings.AddRange(_engine.Configure(cable?.Id, monitor?.Id, mic?.Id, micOn, (float)MicSlider.Value));
         if (cable?.Id == null || warnings.Count > 0) ShowSettings(true); // Problem gleich sichtbar machen
         if (warnings.Count > 0) SetStatus(string.Join("  ", warnings), StatusKind.Warning);
-        else if (cable?.Id != null) SetStatus($"Bereit. Discord hört die Sounds über „{cable.Name}“.", StatusKind.Ok);
+        else if (cable?.Id != null) SetStatus("Bereit", StatusKind.Ok);
     }
 
     private void AudioSetting_Changed(object sender, RoutedEventArgs e) => ApplyAudio();
@@ -145,7 +146,7 @@ public partial class MainWindow : Window
     private void Settings_Click(object sender, RoutedEventArgs e) =>
         ShowSettings(SettingsPanel.Visibility != Visibility.Visible);
 
-    /// <summary>Klappt die Geräte-/Mikrofon-Einstellungen in der Audio-Karte auf oder zu.</summary>
+    /// <summary>Klappt die Einstellungen (Geräte, Mikrofon, Nochmal drücken stoppt) in der Audio-Karte auf oder zu.</summary>
     private void ShowSettings(bool show)
     {
         SettingsButton.Content = show ? "⚙  Einstellungen ▴" : "⚙  Einstellungen ▾";
@@ -374,7 +375,7 @@ public partial class MainWindow : Window
     private void StopHotkey_Click(object sender, RoutedEventArgs e)
     {
         if (!CaptureHotkey("Alles stoppen", out var hotkey)) return;
-        if (hotkey != null) ReleaseHotkey(hotkey.Value);
+        if (hotkey != null) ReleaseHotkey(hotkey.Value, everywhere: true);
         _settings.StopHotkey = hotkey;
         UpdateStopHotkeyButton();
         RegisterHotkeys();
@@ -399,26 +400,49 @@ public partial class MainWindow : Window
         _hotkeys.UnregisterAll();
         var failed = new List<string>();
 
-        // Hotkeys aller Boards sind aktiv, nicht nur die des offenen Reiters.
-        foreach (var item in AllSounds.Where(s => s.Hotkey != null))
-        {
-            var current = item;
-            if (!_hotkeys.Register(item.Hotkey!.Value, () => Play(current)))
-                failed.Add($"{item.Hotkey} ({item.Name})");
-        }
-        RegisterGroupHotkeys(failed);
-        if (_settings.StopHotkey is { } stop && !_hotkeys.Register(stop, StopAll))
+        var doubled = new List<string>();
+        var used = new HashSet<Hotkey>();
+
+        // Stopp und Stimmeffekte gelten immer.
+        if (_settings.StopHotkey is { } stop && used.Add(stop) && !_hotkeys.Register(stop, StopAll))
             failed.Add($"{stop} (Stopp)");
 
         foreach (var entry in _settings.EffectHotkeys)
         {
             var effect = entry.Effect;
+            if (!used.Add(entry.Hotkey)) continue;
             if (!_hotkeys.Register(entry.Hotkey, () => ToggleVoiceEffect(effect)))
                 failed.Add($"{entry.Hotkey} (Effekt {VoiceEffects.DisplayName(effect)})");
         }
 
+        // Global: alle Boards, das offene zuerst (es gewinnt, falls eine Taste aus der Pro-Board-Zeit doppelt belegt ist).
+        // Pro Board: nur das offene Board.
+        var boards = _settings.HotkeysAllBoards
+            ? new[] { _board }.Concat(_settings.Boards.Where(b => b != _board))
+            : new[] { _board };
+
+        foreach (var board in boards)
+        {
+            foreach (var item in board.Sounds.Where(s => s.Hotkey != null))
+            {
+                var current = item;
+                if (!used.Add(item.Hotkey!.Value)) { doubled.Add($"{item.Hotkey} ({item.Name})"); continue; }
+                if (!_hotkeys.Register(item.Hotkey!.Value, () => Play(current)))
+                    failed.Add($"{item.Hotkey} ({item.Name})");
+            }
+            foreach (var group in board.Groups.Where(g => g.Hotkey != null))
+            {
+                var current = group;
+                if (!used.Add(group.Hotkey!.Value)) { doubled.Add($"{group.Hotkey} ({group.Name})"); continue; }
+                if (!_hotkeys.Register(group.Hotkey!.Value, () => PlayGroup(current)))
+                    failed.Add($"{group.Hotkey} ({group.Name})");
+            }
+        }
+
         if (failed.Count > 0)
             SetStatus("Diese Hotkeys sind schon von einem anderen Programm belegt: " + string.Join(", ", failed), StatusKind.Warning);
+        else if (doubled.Count > 0)
+            SetStatus("Diese Hotkeys sind mehrfach belegt und gerade inaktiv: " + string.Join(", ", doubled), StatusKind.Warning);
     }
 
     private void UpdateStopHotkeyButton() =>
@@ -450,7 +474,7 @@ public partial class MainWindow : Window
         _settings.EffectHotkeys.RemoveAll(h => h.Effect == effect || h.Hotkey == hotkey);
         if (hotkey is { } key)
         {
-            ReleaseHotkey(key);
+            ReleaseHotkey(key, everywhere: true);
             _settings.EffectHotkeys.Add(new EffectHotkey { Effect = effect, Hotkey = key });
         }
         BuildEffectButtons();
@@ -512,6 +536,18 @@ public partial class MainWindow : Window
         if (_loading) return;
         _settings.ToggleToStop = ToggleCheck.IsChecked == true;
         ScheduleSave();
+    }
+
+    private void AllBoardsCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        _settings.HotkeysAllBoards = AllBoardsCheck.IsChecked == true;
+        RegisterHotkeys();
+        ScheduleSave();
+        if (_settings.HotkeysAllBoards)
+            SetStatus("Die Hotkeys aller Boards sind jetzt aktiv.", StatusKind.Ok);
+        else
+            SetStatus("Jetzt sind nur die Hotkeys des offenen Boards aktiv.", StatusKind.Ok);
     }
 
     /// <summary>Setzt ▶/■ auf den Play-Buttons. Der Timer läuft nur, solange etwas spielt.</summary>

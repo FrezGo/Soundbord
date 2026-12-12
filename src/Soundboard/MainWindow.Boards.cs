@@ -10,8 +10,9 @@ using Soundboard.Sharing;
 namespace Soundboard;
 
 /// <summary>
-/// Boards (Reiter): jedes hat eigene Sounds und Gruppen. Die Hotkeys aller Boards bleiben aktiv,
-/// damit man im Spiel nicht erst den Reiter wechseln muss. Boards lassen sich als .soundboard-Datei teilen.
+/// Boards (Reiter): jedes hat eigene Sounds und Gruppen. Standardmäßig bleiben die Hotkeys aller Boards aktiv,
+/// damit man im Spiel nicht erst den Reiter wechseln muss; per Einstellung nur die des offenen Boards (HotkeysAllBoards).
+/// Boards lassen sich als .soundboard-Datei teilen.
 /// </summary>
 public partial class MainWindow
 {
@@ -43,6 +44,7 @@ public partial class MainWindow
         UpdateGroupsVisibility();
         UpdateEmptyHint();
         BuildBoardTabs();
+        if (!_settings.HotkeysAllBoards) RegisterHotkeys();
         ScheduleSave();
 
         if (animate)
@@ -194,7 +196,10 @@ public partial class MainWindow
         }
 
         // Eigene Hotkeys gehen vor: belegte Tasten bekommt das importierte Board nicht.
-        var used = new HashSet<Hotkey>(AllSounds.Select(s => s.Hotkey).Concat(AllGroups.Select(g => g.Hotkey)).OfType<Hotkey>());
+        // Bei Hotkeys pro Board stören nur Stopp und Stimmeffekte, die immer gelten.
+        var used = _settings.HotkeysAllBoards
+            ? new HashSet<Hotkey>(AllSounds.Select(s => s.Hotkey).Concat(AllGroups.Select(g => g.Hotkey)).OfType<Hotkey>())
+            : new HashSet<Hotkey>();
         if (_settings.StopHotkey is { } stop) used.Add(stop);
         foreach (var h in _settings.EffectHotkeys) used.Add(h.Hotkey);
 
