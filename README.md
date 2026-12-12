@@ -16,9 +16,13 @@ Desktop-Soundboard mit globalen Hotkeys. Die Sounds landen **direkt in Discord**
 - Live-Stimmeffekte fürs Mikrofon: Roboter, Helium, Monster, Echo, Halle, Funk. Umschalten per Klick oder globalem Hotkey (Rechtsklick auf den Effekt). Derselbe Hotkey nochmal schaltet zurück auf die normale Stimme.
 - Einstellungen werden automatisch gespeichert in `%AppData%\Soundboard\settings.json`
 
+## Sounds zuschneiden
+
+Klick in der Liste oder auf einer Kachel auf **✂**. Im Fenster ziehst du die beiden Marker auf Anfang und Ende (oder tippst die Sekunden ein), mit **Anhören** (oder Leertaste) hörst du den Ausschnitt nur auf den Kopfhörern. **Stille entfernen** schneidet leise Stellen am Rand automatisch ab. Die Originaldatei bleibt unverändert, gespeichert werden nur Start und Ende. Hotkeys, Handy-Fernbedienung und geteilte Boards spielen dann nur den Ausschnitt. Zugeschnittene Sounds erkennst du an der hellen Schere.
+
 ## Boards mit Freunden teilen
 
-1. Board öffnen und auf **„Teilen“** klicken. Das Soundboard speichert eine Datei `Name.soundboard`, darin stecken alle Sounds (auch die der Zufallsgruppen), Namen, Lautstärken und Hotkeys.
+1. Board öffnen und auf **„Teilen“** klicken. Das Soundboard speichert eine Datei `Name.soundboard`, darin stecken alle Sounds (auch die der Zufallsgruppen), Namen, Lautstärken, Zuschnitte und Hotkeys.
 2. Die Datei z.B. per Discord an Freunde schicken.
 3. Die Freunde ziehen die Datei ins Soundboard-Fenster (oder **„Importieren“**). Es entsteht ein neuer Reiter, die Dateien landen in `%AppData%\Soundboard\Boards`.
 

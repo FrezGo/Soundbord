@@ -8,6 +8,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using NAudio.CoreAudioApi;
 using Soundboard.Audio;
+using Soundboard.Dialogs;
 using Soundboard.Hotkeys;
 using Soundboard.Models;
 using Soundboard.Online;
@@ -310,6 +311,25 @@ public partial class MainWindow : Window
         ScheduleSave();
     }
 
+    private void Trim_Click(object sender, RoutedEventArgs e)
+    {
+        if (ItemOf(sender) is not { } item) return;
+        if (!File.Exists(item.FilePath))
+        {
+            SetStatus($"„{item.Name}“: Datei nicht gefunden.", StatusKind.Warning);
+            return;
+        }
+        _engine.Stop(KeyOf(item));
+        if (TrimWindow.Edit(this, _engine, item))
+        {
+            SetStatus(item.IsTrimmed
+                ? $"„{item.Name}“ zugeschnitten: {SoundItem.FormatSeconds(item.TrimStart)} bis {(item.TrimEnd > 0 ? SoundItem.FormatSeconds(item.TrimEnd) : "Ende")}."
+                : $"„{item.Name}“ spielt wieder komplett.", StatusKind.Ok);
+            ScheduleSave();
+        }
+        UpdatePlayingState();
+    }
+
     private void StopAll_Click(object sender, RoutedEventArgs e) => StopAll();
 
     private void StopAll()
@@ -332,7 +352,7 @@ public partial class MainWindow : Window
 
         try
         {
-            _engine.Play(item.FilePath, (float)item.Volume, key);
+            _engine.Play(item.FilePath, (float)item.Volume, key, item.TrimStart, item.TrimEnd);
             Flash(item);
             UpdatePlayingState();
         }

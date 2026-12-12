@@ -17,6 +17,38 @@ public sealed class SoundItem : INotifyPropertyChanged
     /// <summary>Lautstärke dieses Sounds, 0 bis 1.5 (150 %).</summary>
     public double Volume { get => _volume; set => Set(ref _volume, value); }
 
+    private double _trimStart;
+    private double _trimEnd;
+
+    /// <summary>Zuschneiden: Start in Sekunden (0 = vom Anfang). Die Datei selbst bleibt unverändert.</summary>
+    public double TrimStart
+    {
+        get => _trimStart;
+        set { if (Set(ref _trimStart, Math.Max(0, value))) OnTrimChanged(); }
+    }
+
+    /// <summary>Zuschneiden: Ende in Sekunden (0 = bis zum Schluss).</summary>
+    public double TrimEnd
+    {
+        get => _trimEnd;
+        set { if (Set(ref _trimEnd, Math.Max(0, value))) OnTrimChanged(); }
+    }
+
+    [JsonIgnore] public bool IsTrimmed => TrimStart > 0 || TrimEnd > 0;
+
+    [JsonIgnore]
+    public string TrimToolTip => IsTrimmed
+        ? $"Zuschneiden (gerade {FormatSeconds(TrimStart)} bis {(TrimEnd > 0 ? FormatSeconds(TrimEnd) : "Ende")})"
+        : "Zuschneiden";
+
+    private void OnTrimChanged()
+    {
+        OnPropertyChanged(nameof(IsTrimmed));
+        OnPropertyChanged(nameof(TrimToolTip));
+    }
+
+    public static string FormatSeconds(double seconds) => seconds.ToString("0.00") + " s";
+
     public Hotkey? Hotkey
     {
         get => _hotkey;

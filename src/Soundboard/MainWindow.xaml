@@ -307,6 +307,7 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="200" />
                                         <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
 
                                     <Button Grid.Column="0" Content="{Binding PlayIcon}" Style="{StaticResource RoundButton}" Click="Play_Click"
@@ -325,12 +326,19 @@
                                         <Slider Minimum="0" Maximum="1.5" Value="{Binding Volume}" VerticalAlignment="Center" />
                                     </DockPanel>
 
-                                    <Button Grid.Column="4" Content="✕" Style="{StaticResource GhostButton}" Width="32" Height="32" Padding="0"
+                                    <Button x:Name="TrimButton" Grid.Column="4" Content="✂" Style="{StaticResource GhostButton}" Width="32" Height="32" Padding="0"
+                                            Click="Trim_Click" ToolTip="{Binding TrimToolTip}" Opacity="0.55" />
+
+                                    <Button Grid.Column="5" Content="✕" Style="{StaticResource GhostButton}" Width="32" Height="32" Padding="0"
                                             Click="Remove_Click" ToolTip="Entfernen" />
                                     </Grid>
                                 </Grid>
                             </Border>
                             <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsTrimmed}" Value="True">
+                                    <Setter TargetName="TrimButton" Property="Opacity" Value="1" />
+                                    <Setter TargetName="TrimButton" Property="Foreground" Value="{StaticResource TextBrush}" />
+                                </DataTrigger>
                                 <EventTrigger RoutedEvent="FrameworkElement.Loaded" SourceName="Row">
                                     <BeginStoryboard>
                                         <Storyboard>
@@ -406,6 +414,9 @@
                                         <DockPanel Grid.Row="0">
                                             <Button DockPanel.Dock="Right" Content="✕" Style="{StaticResource GhostButton}" Width="26" Height="26"
                                                     Padding="0" FontSize="11" Click="Remove_Click" ToolTip="Entfernen" VerticalAlignment="Top" />
+                                            <Button x:Name="TrimButton" DockPanel.Dock="Right" Content="✂" Style="{StaticResource GhostButton}" Width="26" Height="26"
+                                                    Padding="0" FontSize="12" Click="Trim_Click" ToolTip="{Binding TrimToolTip}" VerticalAlignment="Top"
+                                                    Opacity="0.55" />
                                             <Button Content="{Binding PlayIcon}" Style="{StaticResource RoundButton}" Click="Play_Click"
                                                     HorizontalAlignment="Left" ToolTip="Abspielen (läuft er schon, stoppt ein Klick ihn)" />
                                         </DockPanel>
@@ -422,6 +433,10 @@
                             <DataTemplate.Triggers>
                                 <DataTrigger Binding="{Binding IsPlaying}" Value="True">
                                     <Setter TargetName="PlayingRing" Property="Opacity" Value="1" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsTrimmed}" Value="True">
+                                    <Setter TargetName="TrimButton" Property="Opacity" Value="1" />
+                                    <Setter TargetName="TrimButton" Property="Foreground" Value="{StaticResource TextBrush}" />
                                 </DataTrigger>
                                 <EventTrigger RoutedEvent="FrameworkElement.Loaded" SourceName="Row">
                                     <BeginStoryboard>
