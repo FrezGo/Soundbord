@@ -275,9 +275,11 @@ public partial class MainWindow : Window
         GridScroller.Visibility = grid ? Visibility.Visible : Visibility.Collapsed;
 
         // Aktive Ansicht: dunkle Fläche mit Rand, inaktive: nur Text (Ghost). Beide mit gut lesbarer Schrift.
-        var ghost = (Style)FindResource("GhostButton");
-        ListViewButton.Style = grid ? ghost : null;
-        GridViewButton.Style = grid ? null : ghost;
+        // Wichtig: nie Style = null setzen, sonst greift der helle Windows-Standardstil statt des dunklen Themes.
+        var active = (Style)FindResource("SegmentActiveButton");
+        var inactive = (Style)FindResource("SegmentButton");
+        ListViewButton.Style = grid ? inactive : active;
+        GridViewButton.Style = grid ? active : inactive;
 
         var shown = grid ? GridScroller : ListScroller;
         shown.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = Ease });
