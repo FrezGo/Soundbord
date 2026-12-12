@@ -32,10 +32,7 @@
                         ToolTip="Ordner wählen: ein Hotkey spielt dann einen zufälligen Sound daraus (oder der Reihe nach). Ordner kannst du auch ins Fenster ziehen." />
                 <Button Content="+  Sounds hinzufügen" Style="{StaticResource PrimaryButton}" Click="AddSounds_Click" />
             </StackPanel>
-            <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="Soundboard" FontSize="22" FontWeight="SemiBold" />
-                <TextBlock Text="Sounds per Hotkey direkt in Discord abspielen" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" />
-            </StackPanel>
+            <TextBlock Text="Soundboard" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
         </DockPanel>
 
         <!-- ========== Audio-Karte ========== -->
@@ -55,48 +52,70 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <TextBlock Grid.Row="0" Grid.ColumnSpan="5" Text="Audio" Style="{StaticResource SectionTitle}" Margin="0,0,0,16" />
+                <DockPanel Grid.Row="0" Grid.ColumnSpan="5" Margin="0,0,0,16">
+                    <Button x:Name="SettingsButton" DockPanel.Dock="Right" Content="⚙  Einstellungen ▾" Click="Settings_Click"
+                            Padding="12,5" ToolTip="Ausgabegeräte und Mikrofon einstellen" />
+                    <TextBlock Text="Audio" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                </DockPanel>
 
-                <!-- Discord -->
-                <StackPanel Grid.Row="1" Grid.Column="0">
-                    <TextBlock Text="An Discord senden über" Style="{StaticResource LabelText}"
-                               ToolTip="Virtuelles Kabel, z.B. „CABLE Input (VB-Audio Virtual Cable)“. In Discord dann „CABLE Output“ als Eingabegerät wählen." />
-                    <ComboBox x:Name="CableCombo" SelectionChanged="AudioSetting_Changed" />
-                </StackPanel>
+                <!-- Einstellungen (eingeklappt): Geräte und Mikrofon -->
+                <Border x:Name="SettingsPanel" Grid.Row="1" Grid.ColumnSpan="5" Visibility="Collapsed"
+                        BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,20" Margin="0,0,0,20">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
 
-                <!-- Mithören -->
-                <StackPanel Grid.Row="1" Grid.Column="2">
-                    <TextBlock Text="Selbst mithören auf" Style="{StaticResource LabelText}" />
-                    <ComboBox x:Name="MonitorCombo" SelectionChanged="AudioSetting_Changed" />
-                </StackPanel>
+                        <!-- Discord -->
+                        <StackPanel Grid.Row="0" Grid.Column="0">
+                            <TextBlock Text="An Discord senden über" Style="{StaticResource LabelText}"
+                                       ToolTip="Virtuelles Kabel, z.B. „CABLE Input (VB-Audio Virtual Cable)“. In Discord dann „CABLE Output“ als Eingabegerät wählen." />
+                            <ComboBox x:Name="CableCombo" SelectionChanged="AudioSetting_Changed" />
+                        </StackPanel>
 
-                <!-- Mikrofon -->
-                <StackPanel Grid.Row="1" Grid.Column="4">
-                    <DockPanel Margin="0,0,0,6">
-                        <CheckBox x:Name="MicCheck" DockPanel.Dock="Right" Checked="AudioSetting_Changed" Unchecked="AudioSetting_Changed"
-                                  ToolTip="Mischt dein echtes Mikrofon in das virtuelle Kabel, damit Discord dich weiterhin hört." />
-                        <TextBlock Text="Mikrofon mitsenden" Style="{StaticResource LabelText}" Margin="0" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <ComboBox x:Name="MicCombo" SelectionChanged="AudioSetting_Changed" />
-                </StackPanel>
+                        <!-- Mithören -->
+                        <StackPanel Grid.Row="0" Grid.Column="2">
+                            <TextBlock Text="Selbst mithören auf" Style="{StaticResource LabelText}" />
+                            <ComboBox x:Name="MonitorCombo" SelectionChanged="AudioSetting_Changed" />
+                        </StackPanel>
 
-                <!-- Lautstärken -->
-                <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,20,20,0">
+                        <!-- Mikrofon -->
+                        <StackPanel Grid.Row="0" Grid.Column="4">
+                            <DockPanel Margin="0,0,0,6">
+                                <CheckBox x:Name="MicCheck" DockPanel.Dock="Right" Checked="AudioSetting_Changed" Unchecked="AudioSetting_Changed"
+                                          ToolTip="Mischt dein echtes Mikrofon in das virtuelle Kabel, damit Discord dich weiterhin hört." />
+                                <TextBlock Text="Mikrofon mitsenden" Style="{StaticResource LabelText}" Margin="0" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <ComboBox x:Name="MicCombo" SelectionChanged="AudioSetting_Changed" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="1" Grid.Column="4" Margin="0,20,0,0">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Value, ElementName=MicSlider, StringFormat={}{0:P0}}"
+                                           Style="{StaticResource LabelText}" FontFamily="{StaticResource MonoFont}" />
+                                <TextBlock Text="Mikro-Lautstärke" Style="{StaticResource LabelText}" />
+                            </DockPanel>
+                            <Slider x:Name="MicSlider" Minimum="0" Maximum="2" ValueChanged="MicSlider_ValueChanged" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Gesamtlautstärke -->
+                <StackPanel Grid.Row="2" Grid.Column="0">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding Value, ElementName=MasterSlider, StringFormat={}{0:P0}}"
                                    Style="{StaticResource LabelText}" FontFamily="{StaticResource MonoFont}" />
                         <TextBlock Text="Gesamtlautstärke" Style="{StaticResource LabelText}" />
                     </DockPanel>
                     <Slider x:Name="MasterSlider" Minimum="0" Maximum="1.5" ValueChanged="MasterSlider_ValueChanged" />
-                </StackPanel>
-
-                <StackPanel Grid.Row="2" Grid.Column="4" Margin="0,20,0,0">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding Value, ElementName=MicSlider, StringFormat={}{0:P0}}"
-                                   Style="{StaticResource LabelText}" FontFamily="{StaticResource MonoFont}" />
-                        <TextBlock Text="Mikro-Lautstärke" Style="{StaticResource LabelText}" />
-                    </DockPanel>
-                    <Slider x:Name="MicSlider" Minimum="0" Maximum="2" ValueChanged="MicSlider_ValueChanged" />
                 </StackPanel>
 
                 <!-- Stimmeffekte -->

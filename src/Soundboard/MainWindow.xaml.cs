@@ -138,11 +138,28 @@ public partial class MainWindow : Window
         }
 
         warnings.AddRange(_engine.Configure(cable?.Id, monitor?.Id, mic?.Id, micOn, (float)MicSlider.Value));
+        if (cable?.Id == null || warnings.Count > 0) ShowSettings(true); // Problem gleich sichtbar machen
         if (warnings.Count > 0) SetStatus(string.Join("  ", warnings), StatusKind.Warning);
         else if (cable?.Id != null) SetStatus($"Bereit. Discord hört die Sounds über „{cable.Name}“.", StatusKind.Ok);
     }
 
     private void AudioSetting_Changed(object sender, RoutedEventArgs e) => ApplyAudio();
+
+    private void Settings_Click(object sender, RoutedEventArgs e) =>
+        ShowSettings(SettingsPanel.Visibility != Visibility.Visible);
+
+    /// <summary>Klappt die Geräte-/Mikrofon-Einstellungen in der Audio-Karte auf oder zu.</summary>
+    private void ShowSettings(bool show)
+    {
+        SettingsButton.Content = show ? "⚙  Einstellungen ▴" : "⚙  Einstellungen ▾";
+        if (!show)
+        {
+            SettingsPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+        SettingsPanel.Visibility = Visibility.Visible;
+        SettingsPanel.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = Ease });
+    }
 
     private void MasterSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
