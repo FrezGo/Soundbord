@@ -9,10 +9,19 @@ Desktop-Soundboard mit globalen Hotkeys. Die Sounds landen **direkt in Discord**
 - Lautstärke pro Sound (0 bis 150 %) plus Gesamtlautstärke
 - „Alles stoppen“ als Button und als eigener globaler Hotkey
 - **Zufallsgruppen:** Ordner wählen (Button „Zufallsgruppe“ oder Ordner ins Fenster ziehen), ein Hotkey spielt dann einen zufälligen Sound daraus. Jeder Sound kommt einmal dran, bevor sich etwas wiederholt. Umschaltbar auf „Der Reihe nach“. Neue Dateien im Ordner sind sofort dabei.
+- **Boards (Reiter):** mehrere Boards mit eigenen Sounds und Gruppen, z.B. „Memes“, „Musik“, „Gaming“. „+“ legt ein neues an, Doppelklick auf einen Reiter benennt ihn um. Die Hotkeys **aller** Boards bleiben aktiv, du musst im Spiel also nicht erst den Reiter wechseln. Jede Tastenkombination gibt es deshalb nur einmal.
 - Ausgabe auf virtuelles Kabel (für Discord) und gleichzeitig auf Kopfhörer zum Mithören
 - Mikrofon-Durchleitung mit eigener Lautstärke
 - Live-Stimmeffekte fürs Mikrofon: Roboter, Helium, Monster, Echo, Halle, Funk. Umschalten per Klick oder globalem Hotkey (Rechtsklick auf den Effekt). Derselbe Hotkey nochmal schaltet zurück auf die normale Stimme.
 - Einstellungen werden automatisch gespeichert in `%AppData%\Soundboard\settings.json`
+
+## Boards mit Freunden teilen
+
+1. Board öffnen und auf **„Teilen“** klicken. Das Soundboard speichert eine Datei `Name.soundboard`, darin stecken alle Sounds (auch die der Zufallsgruppen), Namen, Lautstärken und Hotkeys.
+2. Die Datei z.B. per Discord an Freunde schicken.
+3. Die Freunde ziehen die Datei ins Soundboard-Fenster (oder **„Importieren“**). Es entsteht ein neuer Reiter, die Dateien landen in `%AppData%\Soundboard\Boards`.
+
+Hotkeys, die beim Empfänger schon belegt sind, werden beim Import weggelassen, seine eigenen Tasten gehen vor. Löscht man ein importiertes Board, werden auch dessen Dateien gelöscht.
 
 ## Sounds online suchen
 

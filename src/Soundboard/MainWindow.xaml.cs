@@ -20,7 +20,6 @@ public partial class MainWindow : Window
 {
     private static readonly AudioDevice Off = new(null, "(aus)");
 
-    private readonly ObservableCollection<SoundItem> _sounds = new();
     private readonly AudioEngine _engine = new();
     private readonly AppSettings _settings;
     private readonly DispatcherTimer _saveTimer;
@@ -39,13 +38,8 @@ public partial class MainWindow : Window
         _playingTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
         _playingTimer.Tick += (_, _) => UpdatePlayingState();
 
-        foreach (var sound in _settings.Sounds) AddItem(sound);
-        SoundList.ItemsSource = _sounds;
-        SoundGrid.ItemsSource = _sounds;
+        InitBoards();
         ApplySoundView(_settings.SoundView);
-        _sounds.CollectionChanged += (_, _) => UpdateEmptyHint();
-        InitGroups();
-        UpdateEmptyHint();
 
         MasterSlider.Value = _settings.MasterVolume;
         MicSlider.Value = _settings.MicVolume;
@@ -182,8 +176,14 @@ public partial class MainWindow : Window
 
     private void AddItem(SoundItem item)
     {
+        HookSound(item);
+        _board.Sounds.Add(item);
+    }
+
+    /// <summary>Speichert bei Änderungen und lädt den Sound vor (gilt für Sounds aller Boards, deren Hotkeys aktiv sind).</summary>
+    private void HookSound(SoundItem item)
+    {
         item.PropertyChanged += (_, _) => ScheduleSave();
-        _sounds.Add(item);
         _engine.Preload(item.FilePath);
     }
 
@@ -192,7 +192,7 @@ public partial class MainWindow : Window
         int added = 0;
         foreach (var file in files.Where(AudioFormats.IsSupported))
         {
-            if (_sounds.Any(s => string.Equals(s.FilePath, file, StringComparison.OrdinalIgnoreCase))) continue;
+            if (_board.Sounds.Any(s => string.Equals(s.FilePath, file, StringComparison.OrdinalIgnoreCase))) continue;
             AddItem(new SoundItem { Name = Path.GetFileNameWithoutExtension(file), FilePath = file, Volume = 1.0 });
             added++;
         }
@@ -218,7 +218,7 @@ public partial class MainWindow : Window
     /// <returns>true, wenn der Sound neu ist.</returns>
     private bool AddOnlineSound(string name, string path)
     {
-        if (_sounds.Any(s => string.Equals(s.FilePath, path, StringComparison.OrdinalIgnoreCase))) return false;
+        if (_board.Sounds.Any(s => string.Equals(s.FilePath, path, StringComparison.OrdinalIgnoreCase))) return false;
         AddItem(new SoundItem { Name = name, FilePath = path, Volume = 1.0 });
         SetStatus($"„{name}“ aus der Online-Suche hinzugefügt. Klicke auf „Hotkey festlegen…“, um eine Taste zuzuweisen.", StatusKind.Ok);
         ScheduleSave();
@@ -234,6 +234,10 @@ public partial class MainWindow : Window
     private void Window_Drop(object sender, DragEventArgs e)
     {
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] paths) return;
+        // Geteilte Boards (.soundboard) werden importiert.
+        var boards = paths.Where(p => File.Exists(p) && IsBoardFile(p)).ToList();
+        foreach (var file in boards) ImportBoardFile(file);
+        paths = paths.Except(boards).ToArray();
         // Ordner werden zu Zufallsgruppen, Dateien zu einzelnen Sounds.
         foreach (var folder in paths.Where(Directory.Exists)) AddGroupFolder(folder);
         var files = paths.Where(File.Exists).ToList();
@@ -284,7 +288,7 @@ public partial class MainWindow : Window
     private void Remove_Click(object sender, RoutedEventArgs e)
     {
         if (ItemOf(sender) is not { } item) return;
-        _sounds.Remove(item);
+        _board.Sounds.Remove(item);
         _engine.Invalidate(item.FilePath);
         RegisterHotkeys();
         ScheduleSave();
@@ -335,12 +339,20 @@ public partial class MainWindow : Window
     private void Remote_Click(object sender, RoutedEventArgs e) =>
         new RemoteWindow(this, _remote, _settings, ScheduleSave).ShowDialog();
 
-    private IReadOnlyList<RemoteSound> RemoteSounds() =>
-        _sounds.Select(s => new RemoteSound(RemoteServer.IdFor(s.FilePath), s.Name, s.Hotkey?.ToString())).ToList();
+    /// <summary>Das Handy zeigt die Sounds aller Boards, das aktuelle zuerst.</summary>
+    private IReadOnlyList<RemoteSound> RemoteSounds()
+    {
+        bool several = _settings.Boards.Count > 1;
+        return _settings.Boards.OrderBy(b => b == _board ? 0 : 1)
+            .SelectMany(b => b.Sounds.Select(s => new RemoteSound(
+                RemoteServer.IdFor(s.FilePath), several ? $"{s.Name} · {b.Name}" : s.Name, s.Hotkey?.ToString())))
+            .DistinctBy(s => s.Id)
+            .ToList();
+    }
 
     private void PlayById(string id)
     {
-        var item = _sounds.FirstOrDefault(s => RemoteServer.IdFor(s.FilePath) == id);
+        var item = AllSounds.FirstOrDefault(s => RemoteServer.IdFor(s.FilePath) == id);
         if (item != null) Play(item);
     }
 
@@ -385,7 +397,8 @@ public partial class MainWindow : Window
         _hotkeys.UnregisterAll();
         var failed = new List<string>();
 
-        foreach (var item in _sounds.Where(s => s.Hotkey != null))
+        // Hotkeys aller Boards sind aktiv, nicht nur die des offenen Reiters.
+        foreach (var item in AllSounds.Where(s => s.Hotkey != null))
         {
             var current = item;
             if (!_hotkeys.Register(item.Hotkey!.Value, () => Play(current)))
@@ -503,8 +516,8 @@ public partial class MainWindow : Window
     private void UpdatePlayingState()
     {
         bool any = false;
-        foreach (var s in _sounds) any |= s.IsPlaying = _engine.IsPlaying(KeyOf(s));
-        foreach (var g in _groups) any |= g.IsPlaying = _engine.IsPlaying(GroupKeyOf(g));
+        foreach (var s in AllSounds) any |= s.IsPlaying = _engine.IsPlaying(KeyOf(s));
+        foreach (var g in AllGroups) any |= g.IsPlaying = _engine.IsPlaying(GroupKeyOf(g));
         if (any) _playingTimer.Start(); else _playingTimer.Stop();
     }
 
@@ -514,8 +527,8 @@ public partial class MainWindow : Window
 
     private void UpdateEmptyHint()
     {
-        EmptyHint.Visibility = _sounds.Count == 0 && _groups.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        CountText.Text = _sounds.Count == 1 ? "1 Sound" : $"{_sounds.Count} Sounds";
+        EmptyHint.Visibility = _board.Sounds.Count == 0 && _board.Groups.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        CountText.Text = _board.Sounds.Count == 1 ? "1 Sound" : $"{_board.Sounds.Count} Sounds";
     }
 
     // ---------- Animationen ----------
@@ -567,8 +580,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            _settings.Sounds = _sounds.ToList();
-            _settings.Groups = _groups.ToList();
+            _settings.ActiveBoard = Math.Max(0, _settings.Boards.IndexOf(_board));
             SettingsStore.Save(_settings);
         }
         catch (Exception ex)
