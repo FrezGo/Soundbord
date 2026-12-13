@@ -1,7 +1,8 @@
 # Soundboard (Windows)
 
 Desktop-Soundboard mit globalen Hotkeys. Die Sounds landen **direkt in Discord** (als wären sie dein Mikrofon) und du hörst sie gleichzeitig auf deinen Kopfhörern. Dein echtes Mikrofon wird dazugemischt, du kannst also normal weitersprechen.
-<img width="960" height="720" alt="grafik" src="https://github.com/user-attachments/assets/a7a23419-fe07-443e-ad75-d3cc6d16cb5b" />
+<img width="960" height="735" alt="grafik" src="https://github.com/user-attachments/assets/73b8d5f7-674c-4d4b-9b6c-b85b8796c1f7" />
+
 
 ## Funktionen (v0.1)
 
