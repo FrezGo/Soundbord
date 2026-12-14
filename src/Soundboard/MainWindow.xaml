@@ -23,7 +23,7 @@
         </Grid.RowDefinitions>
 
         <!-- ========== Titelleiste: freie Fläche zum Ziehen, rechts Minimieren / Maximieren / Schließen ========== -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+        <StackPanel x:Name="CaptionButtons" Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
             <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" Click="Minimize_Click" ToolTip="Minimieren" />
             <Button x:Name="MaximizeButton" Style="{StaticResource CaptionButton}" Content="&#xE922;" Click="Maximize_Click" ToolTip="Maximieren" />
             <Button Style="{StaticResource CaptionCloseButton}" Content="&#xE8BB;" Click="Close_Click" ToolTip="Schließen" />
@@ -48,6 +48,16 @@
         <DockPanel Grid.Row="0" Margin="0,0,0,20" LastChildFill="True" Background="Transparent"
                    MouseLeftButtonDown="Header_MouseLeftButtonDown">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="SettingsButton" Style="{StaticResource GhostButton}" Click="Settings_Click" Margin="0,0,6,0"
+                        Width="38" Height="38" Padding="0" ToolTip="Einstellungen: Audiogeräte, Mikrofon, Hotkeys und Design (Strg + ,)">
+                    <Grid>
+                        <TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <!-- Punkt: in den Einstellungen fehlt etwas (z. B. kein Discord-Ausgang gewählt) -->
+                        <Ellipse x:Name="SettingsBadge" Width="8" Height="8" Fill="{StaticResource WarnBrush}"
+                                 HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-5,0" Visibility="Collapsed" />
+                    </Grid>
+                </Button>
                 <Button Content="Handy" Click="Remote_Click" Margin="0,0,8,0"
                         ToolTip="Sounds vom Handy aus auslösen (im selben WLAN)" />
                 <Button Content="Alles stoppen" Click="StopAll_Click" Margin="0,0,8,0" />
@@ -58,7 +68,7 @@
                 <Button Content="+  Sounds hinzufügen" Style="{StaticResource PrimaryButton}" Click="AddSounds_Click" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="Soundboard" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Text="Soundboard" Style="{StaticResource AppTitle}" VerticalAlignment="Center" />
                 <Button x:Name="VersionButton" Style="{StaticResource GhostButton}" Click="CheckUpdates_Click"
                         Margin="6,3,0,0" Padding="6,3" FontSize="12" VerticalAlignment="Center"
                         ToolTip="Auf Updates prüfen" />
@@ -79,8 +89,6 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -111,7 +119,7 @@
                         <TextBlock Text="✨  Stimmeffekte" />
                     </DockPanel>
                 </Button>
-                <StackPanel x:Name="EffectsPanel" Grid.Row="2" Grid.ColumnSpan="5" Visibility="Collapsed" Margin="0,8,0,10">
+                <StackPanel x:Name="EffectsPanel" Grid.Row="2" Grid.ColumnSpan="5" Visibility="Collapsed" Margin="0,8,0,4">
                     <DockPanel Margin="0,0,0,8">
                         <TextBlock DockPanel.Dock="Right" Text="Rechtsklick auf einen Effekt: Hotkey festlegen"
                                    Style="{StaticResource LabelText}" Foreground="{StaticResource SubtleBrush}" Margin="0" />
@@ -119,84 +127,6 @@
                     </DockPanel>
                     <WrapPanel x:Name="EffectPanel" Margin="0,0,-8,-8" />
                 </StackPanel>
-
-                <!-- Aufklappbar: Einstellungen -->
-                <Button x:Name="SettingsButton" Grid.Row="3" Grid.ColumnSpan="5" Style="{StaticResource SectionToggle}" Click="Settings_Click"
-                        Margin="-10,0,-10,0" ToolTip="Ausgabegeräte, Mikrofon und weitere Einstellungen ein- oder ausklappen">
-                    <DockPanel>
-                        <TextBlock x:Name="SettingsChevron" DockPanel.Dock="Right" Text="▾" Foreground="{StaticResource MutedBrush}" Margin="10,0,0,0" />
-                        <TextBlock Text="⚙  Einstellungen" />
-                    </DockPanel>
-                </Button>
-
-                <!-- Einstellungen (eingeklappt): Geräte und Mikrofon -->
-                <Border x:Name="SettingsPanel" Grid.Row="4" Grid.ColumnSpan="5" Visibility="Collapsed" Margin="0,8,0,4">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="20" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="20" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-
-                        <!-- Discord -->
-                        <StackPanel Grid.Row="0" Grid.Column="0">
-                            <TextBlock Text="An Discord senden über" Style="{StaticResource LabelText}"
-                                       ToolTip="Virtuelles Kabel, z.B. „CABLE Input (VB-Audio Virtual Cable)“. In Discord dann „CABLE Output“ als Eingabegerät wählen." />
-                            <ComboBox x:Name="CableCombo" SelectionChanged="AudioSetting_Changed" />
-                        </StackPanel>
-
-                        <!-- Mithören -->
-                        <StackPanel Grid.Row="0" Grid.Column="2">
-                            <TextBlock Text="Selbst mithören auf" Style="{StaticResource LabelText}" />
-                            <ComboBox x:Name="MonitorCombo" SelectionChanged="AudioSetting_Changed" />
-                        </StackPanel>
-
-                        <!-- Mikrofon -->
-                        <StackPanel Grid.Row="0" Grid.Column="4">
-                            <DockPanel Margin="0,0,0,6">
-                                <CheckBox x:Name="MicCheck" DockPanel.Dock="Right" Checked="AudioSetting_Changed" Unchecked="AudioSetting_Changed"
-                                          ToolTip="Mischt dein echtes Mikrofon in das virtuelle Kabel, damit Discord dich weiterhin hört." />
-                                <TextBlock Text="Mikrofon mitsenden" Style="{StaticResource LabelText}" Margin="0" VerticalAlignment="Center" />
-                            </DockPanel>
-                            <ComboBox x:Name="MicCombo" SelectionChanged="AudioSetting_Changed" />
-                        </StackPanel>
-
-                        <!-- Wiedergabe -->
-                        <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,20,0,0">
-                            <DockPanel>
-                                <CheckBox x:Name="ToggleCheck" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                          Checked="ToggleCheck_Changed" Unchecked="ToggleCheck_Changed"
-                                          ToolTip="An: Läuft ein Sound schon, stoppt ein erneuter Druck auf seinen Hotkey oder Abspielen-Knopf ihn. Aus: Sounds können sich überlagern." />
-                                <TextBlock Text="Nochmal drücken stoppt" Style="{StaticResource LabelText}" Margin="0" VerticalAlignment="Center" />
-                            </DockPanel>
-                        </StackPanel>
-
-                        <!-- Hotkeys: global oder pro Board -->
-                        <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,20,0,0">
-                            <DockPanel>
-                                <CheckBox x:Name="AllBoardsCheck" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                          Checked="AllBoardsCheck_Changed" Unchecked="AllBoardsCheck_Changed"
-                                          ToolTip="An: Die Hotkeys aller Boards funktionieren immer, jede Taste gibt es nur einmal. Aus: Nur die Hotkeys des offenen Boards sind aktiv, dieselbe Taste kann in jedem Board einen anderen Sound spielen. Stopp und Stimmeffekte gelten immer." />
-                                <TextBlock Text="Hotkeys aller Boards aktiv" Style="{StaticResource LabelText}" Margin="0" VerticalAlignment="Center" />
-                            </DockPanel>
-                        </StackPanel>
-
-                        <StackPanel Grid.Row="1" Grid.Column="4" Margin="0,20,0,0">
-                            <DockPanel>
-                                <ctl:PercentBox DockPanel.Dock="Right" Value="{Binding Value, ElementName=MicSlider}" Maximum="2" Width="60" Margin="0,-4,0,2"
-                                           Foreground="{StaticResource MutedBrush}" FontSize="12" FontFamily="{StaticResource MonoFont}" />
-                                <TextBlock Text="Mikro-Lautstärke" Style="{StaticResource LabelText}" />
-                            </DockPanel>
-                            <Slider x:Name="MicSlider" Minimum="0" Maximum="2" ValueChanged="MicSlider_ValueChanged" />
-                        </StackPanel>
-                    </Grid>
-                </Border>
 
             </Grid>
         </Border>
@@ -223,11 +153,11 @@
                 <ItemsControl x:Name="GroupList" Focusable="False">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border x:Name="Row" CornerRadius="10" Padding="10,8" Margin="0,0,0,4" BorderThickness="1"
+                            <Border x:Name="Row" CornerRadius="{StaticResource RowRadius}" Padding="10,8" Margin="0,0,0,4" BorderThickness="1"
                                     Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}">
                                 <Grid>
                                     <!-- Leuchtet kurz auf, wenn die Gruppe abgespielt wird -->
-                                    <Border Margin="-10,-8" CornerRadius="9" Background="#2E2E34"
+                                    <Border Margin="-10,-8" CornerRadius="{StaticResource RowRadius}" Background="{StaticResource FlashBrush}"
                                             Opacity="0" IsHitTestVisible="False" />
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -281,7 +211,7 @@
         <DockPanel Grid.Row="4" Margin="4,0,4,10">
             <!-- Umschalter Liste / Raster -->
             <Border DockPanel.Dock="Right" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="2" Margin="14,0,0,0" VerticalAlignment="Center">
+                    BorderThickness="1" CornerRadius="{StaticResource SegmentRadius}" Padding="2" Margin="14,0,0,0" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
                     <Button x:Name="ListViewButton" Content="☰  Liste" Click="ListView_Click" Padding="10,4" FontSize="12"
                             ToolTip="Listenansicht: Name, Hotkey und Lautstärke pro Zeile" />
@@ -299,7 +229,7 @@
                 <ItemsControl x:Name="SoundList" Focusable="False">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border x:Name="Row" CornerRadius="10" Padding="10,8" Margin="0,0,0,4"
+                            <Border x:Name="Row" CornerRadius="{StaticResource RowRadius}" Padding="10,8" Margin="0,0,0,4"
                                     BorderThickness="1" BorderBrush="Transparent" Opacity="0">
                                 <Border.Background>
                                     <SolidColorBrush Color="#00000000" />
@@ -309,7 +239,7 @@
                                 </Border.RenderTransform>
                                 <Grid>
                                     <!-- Leuchtet kurz auf, wenn der Sound abgespielt wird -->
-                                    <Border x:Name="FlashLayer" Margin="-10,-8" CornerRadius="9" Background="#2E2E34"
+                                    <Border x:Name="FlashLayer" Margin="-10,-8" CornerRadius="{StaticResource RowRadius}" Background="{StaticResource FlashBrush}"
                                             Opacity="0" IsHitTestVisible="False" />
                                     <Grid>
                                     <Grid.ColumnDefinitions>
@@ -363,9 +293,9 @@
                                     <BeginStoryboard>
                                         <Storyboard>
                                             <ColorAnimation Storyboard.TargetName="Row" Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
-                                                            To="{StaticResource CardColor}" Duration="0:0:0.15" />
+                                                            To="{StaticResource RowHoverColor}" Duration="0:0:0.15" />
                                             <ColorAnimation Storyboard.TargetName="Row" Storyboard.TargetProperty="(Border.BorderBrush).(SolidColorBrush.Color)"
-                                                            To="{StaticResource BorderColor}" Duration="0:0:0.15" />
+                                                            To="{StaticResource RowHoverBorderColor}" Duration="0:0:0.15" />
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </EventTrigger>
@@ -396,25 +326,25 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border x:Name="Row" Width="176" Height="132" CornerRadius="12" Padding="12" Margin="0,0,10,10"
+                            <Border x:Name="Row" Width="176" Height="132" CornerRadius="{StaticResource TileRadius}" Padding="12" Margin="0,0,10,10"
                                     BorderThickness="1" Cursor="Hand" Opacity="0" MouseLeftButtonUp="Tile_Click"
                                     ToolTip="{Binding FilePath}">
                                 <Border.Background>
                                     <SolidColorBrush Color="{StaticResource CardColor}" />
                                 </Border.Background>
                                 <Border.BorderBrush>
-                                    <SolidColorBrush Color="{StaticResource BorderColor}" />
+                                    <SolidColorBrush Color="{StaticResource TileBorderColor}" />
                                 </Border.BorderBrush>
                                 <Border.RenderTransform>
                                     <TranslateTransform Y="8" />
                                 </Border.RenderTransform>
                                 <Grid>
                                     <!-- Leuchtet kurz auf, wenn der Sound abgespielt wird (muss das erste Kind sein, siehe Flash) -->
-                                    <Border x:Name="FlashLayer" Margin="-12" CornerRadius="11" Background="#2E2E34"
+                                    <Border x:Name="FlashLayer" Margin="-12" CornerRadius="{StaticResource TileRadius}" Background="{StaticResource FlashBrush}"
                                             Opacity="0" IsHitTestVisible="False" />
                                     <!-- Heller Rand, solange der Sound läuft -->
-                                    <Border x:Name="PlayingRing" Margin="-13" CornerRadius="12" BorderThickness="1"
-                                            BorderBrush="{StaticResource MutedBrush}" Opacity="0" IsHitTestVisible="False" />
+                                    <Border x:Name="PlayingRing" Margin="-13" CornerRadius="{StaticResource TileRadius}" BorderThickness="{StaticResource PlayingRingThickness}"
+                                            BorderBrush="{StaticResource PlayingBrush}" Opacity="0" IsHitTestVisible="False" />
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
@@ -462,9 +392,9 @@
                                     <BeginStoryboard>
                                         <Storyboard>
                                             <ColorAnimation Storyboard.TargetName="Row" Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
-                                                            To="{StaticResource SurfaceColor}" Duration="0:0:0.15" />
+                                                            To="{StaticResource TileHoverColor}" Duration="0:0:0.15" />
                                             <ColorAnimation Storyboard.TargetName="Row" Storyboard.TargetProperty="(Border.BorderBrush).(SolidColorBrush.Color)"
-                                                            To="{StaticResource BorderStrongColor}" Duration="0:0:0.15" />
+                                                            To="{StaticResource TileHoverBorderColor}" Duration="0:0:0.15" />
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </EventTrigger>
@@ -474,7 +404,7 @@
                                             <ColorAnimation Storyboard.TargetName="Row" Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
                                                             To="{StaticResource CardColor}" Duration="0:0:0.3" />
                                             <ColorAnimation Storyboard.TargetName="Row" Storyboard.TargetProperty="(Border.BorderBrush).(SolidColorBrush.Color)"
-                                                            To="{StaticResource BorderColor}" Duration="0:0:0.3" />
+                                                            To="{StaticResource TileBorderColor}" Duration="0:0:0.3" />
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </EventTrigger>

@@ -15,6 +15,8 @@ Desktop-Soundboard mit globalen Hotkeys. Die Sounds landen **direkt in Discord**
 - Ausgabe auf virtuelles Kabel (für Discord) und gleichzeitig auf Kopfhörer zum Mithören
 - Mikrofon-Durchleitung mit eigener Lautstärke
 - Live-Stimmeffekte fürs Mikrofon: Roboter, Helium, Monster, Echo, Halle, Funk. Umschalten per Klick oder globalem Hotkey (Rechtsklick auf den Effekt). Derselbe Hotkey nochmal schaltet zurück auf die normale Stimme.
+- **Einstellungen** in einem eigenen Fenster (Zahnrad oben rechts oder `Strg + ,`): Audiogeräte, Mikrofon, Hotkey-Verhalten und Design
+- **Designs:** „Classic“ (Standard, schwarz und schlicht), „Material 3 Expressive“ mit kräftigen Farben, runden Formen und federnden Knöpfen, oder „Acrylic“: durchscheinend wie Classic aus Glas, wahlweise Acrylic (Fenster dahinter verschwommen) oder Mica (Hintergrundbild), mit einstellbarem Abdunkeln. Acrylic braucht Windows 11 (22H2). Ein Wechsel wird nach einem Neustart aktiv, „Jetzt neu starten“ erledigt das direkt.
 - Einstellungen werden automatisch gespeichert in `%AppData%\Soundboard\settings.json`
 
 ## Sounds zuschneiden
