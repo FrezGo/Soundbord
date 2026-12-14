@@ -58,7 +58,7 @@ public sealed class AppSettings
     public WindowBackdrop WindowBackdrop { get; set; } = WindowBackdrop.Acrylic;
 
     /// <summary>Abdunkeln des durchscheinenden Hintergrunds, 0.2 (sehr durchsichtig) bis 0.95 (fast deckend).</summary>
-    public double BackdropTint { get; set; } = 0.55;
+    public double BackdropTint { get; set; } = 0.65;
 
     /// <summary>Ausgabegerät, das Discord als Mikrofon hört (z.B. "CABLE Input").</summary>
     public string? CableDeviceId { get; set; }

@@ -37,7 +37,7 @@ public static class Backdrop
     public static WindowBackdrop Kind { get; set; } = WindowBackdrop.Acrylic;
 
     /// <summary>Wie stark der durchscheinende Hintergrund abgedunkelt wird (0.2 bis 0.95).</summary>
-    public static double Tint { get; set; } = 0.55;
+    public static double Tint { get; set; } = 0.65;
 
     /// <summary>true, wenn gerade wirklich durchscheinend gezeichnet wird.</summary>
     public static bool IsGlass => IsSupported && Kind != WindowBackdrop.Solid;
