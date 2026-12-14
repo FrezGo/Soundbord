@@ -13,6 +13,7 @@ public static class Program
 
         var app = new App();
         app.InitializeComponent();
+        Themes.ThemeManager.ApplyAtStartup(app); // gewähltes Design laden, bevor das Hauptfenster entsteht
         app.Run();
     }
 }

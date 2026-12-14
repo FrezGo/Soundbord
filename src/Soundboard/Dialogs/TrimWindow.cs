@@ -74,7 +74,7 @@ public sealed class TrimWindow : Window
         {
             Height = 150,
             Background = (Brush)FindResource("CardBrush"),
-            WaveBrush = (Brush)FindResource("TextBrush"),
+            WaveBrush = (Brush)FindResource("AccentBrush"),
             DimBrush = new SolidColorBrush(Color.FromArgb(0xB0, 0x0E, 0x0E, 0x10)),
             BorderBrush = (Brush)FindResource("BorderBrush"),
             HandleBrush = (Brush)FindResource("TextBrush"),

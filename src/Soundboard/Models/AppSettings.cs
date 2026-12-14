@@ -51,6 +51,9 @@ public sealed class AppSettings
     /// dieselbe Taste darf dann in jedem Board etwas anderes abspielen. Stopp und Stimmeffekte gelten immer.</summary>
     public bool HotkeysAllBoards { get; set; } = true;
 
+    /// <summary>Gewähltes Design (siehe Themes/ThemeManager.cs), z. B. "dark" oder "material3". Wirkt nach einem Neustart.</summary>
+    public string Theme { get; set; } = "dark";
+
     /// <summary>Ansicht der Sounds: Liste (Zeilen) oder Raster (Kacheln).</summary>
     public SoundView SoundView { get; set; } = SoundView.List;
 
