@@ -54,6 +54,12 @@ public sealed class AppSettings
     /// <summary>Ansicht der Sounds: Liste (Zeilen) oder Raster (Kacheln).</summary>
     public SoundView SoundView { get; set; } = SoundView.List;
 
+    /// <summary>Fensterhintergrund: Acrylic (durchscheinend), Mica (Hintergrundbild) oder deckend. Braucht Windows 11 22H2.</summary>
+    public WindowBackdrop WindowBackdrop { get; set; } = WindowBackdrop.Acrylic;
+
+    /// <summary>Abdunkeln des durchscheinenden Hintergrunds, 0.2 (sehr durchsichtig) bis 0.95 (fast deckend).</summary>
+    public double BackdropTint { get; set; } = 0.55;
+
     /// <summary>Ausgabegerät, das Discord als Mikrofon hört (z.B. "CABLE Input").</summary>
     public string? CableDeviceId { get; set; }
 
@@ -87,6 +93,8 @@ public sealed class AppSettings
 }
 
 public enum SoundView { List, Grid }
+
+public enum WindowBackdrop { Acrylic, Mica, Solid }
 
 public sealed class EffectHotkey
 {

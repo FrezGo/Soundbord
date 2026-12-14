@@ -23,7 +23,7 @@
         </Grid.RowDefinitions>
 
         <!-- ========== Titelleiste: freie Fläche zum Ziehen, rechts Minimieren / Maximieren / Schließen ========== -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+        <StackPanel x:Name="CaptionButtons" Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
             <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" Click="Minimize_Click" ToolTip="Minimieren" />
             <Button x:Name="MaximizeButton" Style="{StaticResource CaptionButton}" Content="&#xE922;" Click="Maximize_Click" ToolTip="Maximieren" />
             <Button Style="{StaticResource CaptionCloseButton}" Content="&#xE8BB;" Click="Close_Click" ToolTip="Schließen" />
@@ -58,7 +58,7 @@
                 <Button Content="+  Sounds hinzufügen" Style="{StaticResource PrimaryButton}" Click="AddSounds_Click" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="Soundboard" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Text="Soundboard" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
                 <Button x:Name="VersionButton" Style="{StaticResource GhostButton}" Click="CheckUpdates_Click"
                         Margin="6,3,0,0" Padding="6,3" FontSize="12" VerticalAlignment="Center"
                         ToolTip="Auf Updates prüfen" />
@@ -142,6 +142,7 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
                         <!-- Discord -->
@@ -195,6 +196,26 @@
                             </DockPanel>
                             <Slider x:Name="MicSlider" Minimum="0" Maximum="2" ValueChanged="MicSlider_ValueChanged" />
                         </StackPanel>
+
+                        <!-- Fensterhintergrund -->
+                        <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,20,0,0">
+                            <TextBlock Text="Fensterhintergrund" Style="{StaticResource LabelText}" />
+                            <ComboBox x:Name="BackdropCombo" SelectionChanged="BackdropCombo_Changed">
+                                <ComboBoxItem Content="Acrylic: Fenster dahinter verschwommen" />
+                                <ComboBoxItem Content="Mica: Hintergrundbild, dezent" />
+                                <ComboBoxItem Content="Deckend" />
+                            </ComboBox>
+                        </StackPanel>
+
+                        <StackPanel x:Name="TintPanel" Grid.Row="2" Grid.Column="2" Margin="0,20,0,0">
+                            <DockPanel>
+                                <ctl:PercentBox DockPanel.Dock="Right" Value="{Binding Value, ElementName=TintSlider}" Maximum="0.95" Width="60" Margin="0,-4,0,2"
+                                           Foreground="{StaticResource MutedBrush}" FontSize="12" FontFamily="{StaticResource MonoFont}" />
+                                <TextBlock Text="Abdunkeln" Style="{StaticResource LabelText}"
+                                           ToolTip="Weniger: mehr vom Hintergrund sichtbar. Mehr: besser lesbar über hellen Fenstern." />
+                            </DockPanel>
+                            <Slider x:Name="TintSlider" Minimum="0.2" Maximum="0.95" ValueChanged="TintSlider_ValueChanged" />
+                        </StackPanel>
                     </Grid>
                 </Border>
 
@@ -227,7 +248,7 @@
                                     Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}">
                                 <Grid>
                                     <!-- Leuchtet kurz auf, wenn die Gruppe abgespielt wird -->
-                                    <Border Margin="-10,-8" CornerRadius="9" Background="#2E2E34"
+                                    <Border Margin="-10,-8" CornerRadius="9" Background="{StaticResource FlashBrush}"
                                             Opacity="0" IsHitTestVisible="False" />
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -309,7 +330,7 @@
                                 </Border.RenderTransform>
                                 <Grid>
                                     <!-- Leuchtet kurz auf, wenn der Sound abgespielt wird -->
-                                    <Border x:Name="FlashLayer" Margin="-10,-8" CornerRadius="9" Background="#2E2E34"
+                                    <Border x:Name="FlashLayer" Margin="-10,-8" CornerRadius="9" Background="{StaticResource FlashBrush}"
                                             Opacity="0" IsHitTestVisible="False" />
                                     <Grid>
                                     <Grid.ColumnDefinitions>
@@ -410,7 +431,7 @@
                                 </Border.RenderTransform>
                                 <Grid>
                                     <!-- Leuchtet kurz auf, wenn der Sound abgespielt wird (muss das erste Kind sein, siehe Flash) -->
-                                    <Border x:Name="FlashLayer" Margin="-12" CornerRadius="11" Background="#2E2E34"
+                                    <Border x:Name="FlashLayer" Margin="-12" CornerRadius="11" Background="{StaticResource FlashBrush}"
                                             Opacity="0" IsHitTestVisible="False" />
                                     <!-- Heller Rand, solange der Sound läuft -->
                                     <Border x:Name="PlayingRing" Margin="-13" CornerRadius="12" BorderThickness="1"

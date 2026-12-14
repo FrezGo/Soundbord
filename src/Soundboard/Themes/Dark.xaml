@@ -3,17 +3,23 @@
                     xmlns:ctl="clr-namespace:Soundboard.Controls">
 
     <!-- ===================== Farben ===================== -->
+    <!-- Glas-Ebenen: Flächen sind halbtransparentes Weiß über dem Fensterhintergrund. Bei Acrylic/Mica schimmert
+         darunter der Desktop durch, bei „Deckend“ liegen sie auf #09090B und sehen aus wie das bisherige Zink-Grau. -->
     <Color x:Key="BgColor">#09090B</Color>
-    <Color x:Key="CardColor">#0F0F12</Color>
-    <Color x:Key="SurfaceColor">#18181B</Color>
-    <Color x:Key="HoverColor">#202024</Color>
-    <Color x:Key="BorderColor">#27272A</Color>
-    <Color x:Key="BorderStrongColor">#3F3F46</Color>
+    <Color x:Key="CardColor">#0BFFFFFF</Color>
+    <Color x:Key="SurfaceColor">#14FFFFFF</Color>
+    <Color x:Key="HoverColor">#1FFFFFFF</Color>
+    <Color x:Key="BorderColor">#1CFFFFFF</Color>
+    <Color x:Key="BorderStrongColor">#38FFFFFF</Color>
     <Color x:Key="TextColor">#FAFAFA</Color>
-    <Color x:Key="MutedColor">#A1A1AA</Color>
-    <Color x:Key="SubtleColor">#71717A</Color>
+    <Color x:Key="MutedColor">#B4B4BC</Color>
+    <Color x:Key="SubtleColor">#85858F</Color>
     <Color x:Key="DangerColor">#F87171</Color>
-    <Color x:Key="FlashColor">#2E2E34</Color>
+    <Color x:Key="FlashColor">#2EFFFFFF</Color>
+    <!-- Vertiefung (Tastenkappen, Eingabefelder): dunkelt das Glas ab statt es aufzuhellen -->
+    <Color x:Key="InsetColor">#52000000</Color>
+    <!-- Popups (Aufklappmenüs, Tooltips) sind eigene Fenster ohne Unschärfe, darum deckend -->
+    <Color x:Key="PopupColor">#1C1C20</Color>
 
     <SolidColorBrush x:Key="BgBrush" Color="{StaticResource BgColor}" />
     <SolidColorBrush x:Key="CardBrush" Color="{StaticResource CardColor}" />
@@ -24,9 +30,20 @@
     <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}" />
     <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}" />
     <SolidColorBrush x:Key="SubtleBrush" Color="{StaticResource SubtleColor}" />
+    <SolidColorBrush x:Key="FlashBrush" Color="{StaticResource FlashColor}" />
+    <SolidColorBrush x:Key="InsetBrush" Color="{StaticResource InsetColor}" />
+    <SolidColorBrush x:Key="PopupBrush" Color="{StaticResource PopupColor}" />
+
+    <!-- Glaskante: oben fällt Licht auf die Scheibe, nach unten verläuft der Rand fast unsichtbar -->
+    <LinearGradientBrush x:Key="EdgeBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#40FFFFFF" Offset="0" />
+        <GradientStop Color="#14FFFFFF" Offset="0.4" />
+        <GradientStop Color="#0DFFFFFF" Offset="1" />
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
 
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
+    <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
     <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
 
     <CubicEase x:Key="Ease" EasingMode="EaseOut" />
@@ -51,7 +68,7 @@
     <!-- ===================== Karte ===================== -->
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource CardBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource EdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="12" />
         <Setter Property="Padding" Value="20" />
@@ -238,7 +255,7 @@
         <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Padding" Value="10,5" />
         <Setter Property="Tag" Value="6" />
-        <Setter Property="Background" Value="{StaticResource BgBrush}" />
+        <Setter Property="Background" Value="{StaticResource InsetBrush}" />
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
     </Style>
 
@@ -276,7 +293,7 @@
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource BgBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource InsetBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -372,7 +389,7 @@
                         <Popup x:Name="PART_Popup" Placement="Bottom" VerticalOffset="4" AllowsTransparency="True"
                                PopupAnimation="Fade" Focusable="False"
                                IsOpen="{TemplateBinding IsDropDownOpen}">
-                            <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
+                            <Border Background="{StaticResource PopupBrush}" BorderBrush="{StaticResource BorderStrongBrush}"
                                     BorderThickness="1" CornerRadius="8" Padding="3"
                                     MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
                                     MaxHeight="{TemplateBinding MaxDropDownHeight}">
@@ -619,7 +636,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToolTip">
-                    <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
+                    <Border Background="{StaticResource PopupBrush}" BorderBrush="{StaticResource BorderStrongBrush}"
                             BorderThickness="1" CornerRadius="6" Padding="10,6" MaxWidth="360">
                         <ContentPresenter>
                             <ContentPresenter.Resources>

@@ -139,7 +139,7 @@ public sealed class TrimWindow : Window
         _timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(30) };
         _timer.Tick += (_, _) => UpdatePlayhead();
 
-        SourceInitialized += (_, _) => DarkTitleBar.Apply(this);
+        SourceInitialized += (_, _) => Backdrop.Apply(this);
         Loaded += async (_, _) => await LoadAsync();
         Closed += (_, _) => StopPreview();
         PreviewKeyDown += OnPreviewKeyDown;

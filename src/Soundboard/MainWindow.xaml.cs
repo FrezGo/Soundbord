@@ -48,6 +48,11 @@ public partial class MainWindow : Window
         SendSoundsCheck.IsChecked = _settings.SendSoundsToDiscord;
         _engine.SendSoundsToCable = _settings.SendSoundsToDiscord;
         ToggleCheck.IsChecked = _settings.ToggleToStop;
+        Backdrop.Kind = _settings.WindowBackdrop;
+        Backdrop.Tint = Math.Clamp(_settings.BackdropTint, 0.2, 0.95);
+        BackdropCombo.SelectedIndex = (int)_settings.WindowBackdrop;
+        TintSlider.Value = Backdrop.Tint;
+        UpdateBackdropControls();
         AllBoardsCheck.IsChecked = _settings.HotkeysAllBoards;
         _engine.MasterVolume = (float)_settings.MasterVolume;
         _engine.VoiceEffect = _settings.VoiceEffect;
@@ -66,8 +71,7 @@ public partial class MainWindow : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        DarkTitleBar.Apply(this);
-        DarkTitleBar.RoundCorners(this);
+        ApplyBackdrop();
         _hotkeys = new GlobalHotkeyManager(this);
         RegisterHotkeys();
         StartRemote();
@@ -194,6 +198,57 @@ public partial class MainWindow : Window
         _engine.MicVolume = (float)e.NewValue;
         _settings.MicVolume = e.NewValue;
         if (!_loading) ScheduleSave();
+    }
+
+    // ---------- Fensterhintergrund (Acrylic / Mica / deckend) ----------
+
+    /// <summary>
+    /// Durchscheinend: der Glasrahmen von Windows reicht über das ganze Fenster und Windows zeichnet die echten
+    /// Minimieren/Maximieren/Schließen-Knöpfe (inkl. Andock-Layouts). Deckend: eigene Knöpfe wie bisher.
+    /// </summary>
+    private void ApplyBackdrop()
+    {
+        bool glass = Backdrop.IsGlass;
+        System.Windows.Shell.WindowChrome.SetWindowChrome(this, new System.Windows.Shell.WindowChrome
+        {
+            CaptionHeight = 36,
+            ResizeBorderThickness = new Thickness(6),
+            GlassFrameThickness = glass ? new Thickness(-1) : new Thickness(0, 0, 0, 1),
+            CornerRadius = new CornerRadius(0),
+            UseAeroCaptionButtons = glass,
+        });
+        CaptionButtons.Visibility = glass ? Visibility.Collapsed : Visibility.Visible;
+        Backdrop.Apply(this, extendFrame: false);
+        DarkTitleBar.RoundCorners(this);
+    }
+
+    private void UpdateBackdropControls()
+    {
+        BackdropCombo.IsEnabled = Backdrop.IsSupported;
+        BackdropCombo.ToolTip = Backdrop.IsSupported
+            ? "Acrylic zeigt verschwommen, was hinter dem Fenster liegt. Mica zeigt dezent dein Hintergrundbild."
+            : "Durchscheinende Fenster gibt es erst ab Windows 11 (Version 22H2).";
+        TintPanel.IsEnabled = Backdrop.IsGlass;
+        TintPanel.Opacity = Backdrop.IsGlass ? 1 : 0.45;
+    }
+
+    private void BackdropCombo_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || BackdropCombo.SelectedIndex < 0) return;
+        _settings.WindowBackdrop = (WindowBackdrop)BackdropCombo.SelectedIndex;
+        Backdrop.Kind = _settings.WindowBackdrop;
+        ApplyBackdrop();
+        UpdateBackdropControls();
+        ScheduleSave();
+    }
+
+    private void TintSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loading) return;
+        _settings.BackdropTint = e.NewValue;
+        Backdrop.Tint = e.NewValue;
+        if (Backdrop.IsGlass) Background = Backdrop.TintBrush();
+        ScheduleSave();
     }
 
     // ---------- Sounds ----------

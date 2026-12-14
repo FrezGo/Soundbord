@@ -108,7 +108,7 @@ public sealed class RemoteWindow : Window
         });
 
         Content = panel;
-        SourceInitialized += (_, _) => DarkTitleBar.Apply(this);
+        SourceInitialized += (_, _) => Backdrop.Apply(this);
         _enabled.Checked += (_, _) => SetEnabled(true);
         _enabled.Unchecked += (_, _) => SetEnabled(false);
         Refresh();
