@@ -26,6 +26,10 @@
     <SolidColorBrush x:Key="SubtleBrush" Color="{StaticResource SubtleColor}" />
     <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
     <SolidColorBrush x:Key="FlashBrush" Color="{StaticResource FlashColor}" />
+    <!-- Vertiefung (Tastenkappen, Eingabefelder), Aufklappmenüs/Tooltips und Kartenrand; im Acrylic-Design anders -->
+    <SolidColorBrush x:Key="InsetBrush" Color="{StaticResource BgColor}" />
+    <SolidColorBrush x:Key="PopupBrush" Color="{StaticResource SurfaceColor}" />
+    <SolidColorBrush x:Key="EdgeBrush" Color="{StaticResource BorderColor}" />
 
     <!-- Rollen, die jedes Design festlegen muss (Fenster und Code greifen darauf zu, siehe Themes/ThemeManager.cs) -->
     <Color x:Key="AccentColor">#FAFAFA</Color>
@@ -68,6 +72,7 @@
     </Style>
 
     <Style x:Key="AppTitle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
         <Setter Property="FontSize" Value="22" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>

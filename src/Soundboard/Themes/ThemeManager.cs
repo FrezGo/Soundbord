@@ -13,7 +13,8 @@ public sealed record ThemePreview(
     Color PlayBackground, Color PlayForeground, Color Title, Color Muted, Color Track,
     double CardRadius, double ButtonRadius, double KeyRadius);
 
-public sealed record ThemeInfo(string Id, string Name, string Description, string Source, ThemePreview Preview);
+/// <param name="Glass">true: durchscheinender Fensterhintergrund (Acrylic/Mica, Themes/Backdrop.cs).</param>
+public sealed record ThemeInfo(string Id, string Name, string Description, string Source, ThemePreview Preview, bool Glass = false);
 
 /// <summary>
 /// Verwaltet die Designs. Ein Design ist ein ResourceDictionary unter Themes/ mit denselben Schlüsseln wie Dark.xaml.
@@ -27,7 +28,7 @@ public static class ThemeManager
 
     public static IReadOnlyList<ThemeInfo> All { get; } = new[]
     {
-        new ThemeInfo("dark", "Schlicht dunkel",
+        new ThemeInfo("dark", "Classic",
             "Schwarz und zurückhaltend, mit feinen Linien.",
             "Themes/Dark.xaml",
             new ThemePreview(
@@ -41,7 +42,18 @@ public static class ThemeManager
                 Rgb(0x1A, 0x11, 0x14), Rgb(0x27, 0x1D, 0x20), Rgb(0x27, 0x1D, 0x20), Rgb(0xFF, 0xB0, 0xD0), Rgb(0x5F, 0x11, 0x44),
                 Rgb(0x7C, 0x2A, 0x5A), Rgb(0xFF, 0xD8, 0xE7), Rgb(0xFF, 0xB0, 0xD0), Rgb(0xD6, 0xC1, 0xC6), Rgb(0x5A, 0x3F, 0x49),
                 CardRadius: 14, ButtonRadius: -1, KeyRadius: 4)),
+        new ThemeInfo("acrylic", "Acrylic",
+            "Wie Classic, aber durchscheinend: Was hinter dem Fenster liegt, schimmert verschwommen durch. Ab Windows 11.",
+            "Themes/Acrylic.xaml",
+            new ThemePreview(
+                Rgb(0x09, 0x09, 0x0B), Argb(0x14, 0xFF, 0xFF, 0xFF), Argb(0x30, 0xFF, 0xFF, 0xFF), Rgb(0xFA, 0xFA, 0xFA), Rgb(0x09, 0x09, 0x0B),
+                Argb(0x1F, 0xFF, 0xFF, 0xFF), Rgb(0xFA, 0xFA, 0xFA), Rgb(0xFA, 0xFA, 0xFA), Rgb(0xB4, 0xB4, 0xBC), Argb(0x38, 0xFF, 0xFF, 0xFF),
+                CardRadius: 6, ButtonRadius: 4, KeyRadius: 3),
+            Glass: true),
     };
+
+    /// <summary>Das Design, mit dem die App gerade läuft.</summary>
+    public static ThemeInfo Active => Get(ActiveId);
 
     /// <summary>Das Design, mit dem die App gerade läuft.</summary>
     public static string ActiveId { get; private set; } = DefaultId;
@@ -100,4 +112,5 @@ public static class ThemeManager
         Application.Current?.TryFindResource("BgColor") is Color c ? c : Rgb(0x09, 0x09, 0x0B);
 
     private static Color Rgb(byte r, byte g, byte b) => Color.FromRgb(r, g, b);
+    private static Color Argb(byte a, byte r, byte g, byte b) => Color.FromArgb(a, r, g, b);
 }

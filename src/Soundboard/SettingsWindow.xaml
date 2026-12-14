@@ -114,6 +114,38 @@
                                    Text="Ein neues Design wird nach einem Neustart der App übernommen." />
                         <WrapPanel x:Name="ThemePanel" Margin="0,0,-12,-12" />
 
+                        <!-- Nur für das Design „Acrylic“: Art des durchscheinenden Hintergrunds und Abdunkeln -->
+                        <Grid x:Name="BackdropPanel" Margin="0,18,0,0" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="20" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Fensterhintergrund" Style="{StaticResource LabelText}" />
+                                <ComboBox x:Name="BackdropCombo" SelectionChanged="BackdropCombo_Changed">
+                                    <ComboBoxItem Content="Acrylic: Fenster dahinter verschwommen" />
+                                    <ComboBoxItem Content="Mica: Hintergrundbild, dezent" />
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Bottom">
+                                <DockPanel>
+                                    <ctl:PercentBox DockPanel.Dock="Right" Value="{Binding Value, ElementName=TintSlider}" Maximum="0.95" Width="60"
+                                                    Foreground="{StaticResource MutedBrush}" FontSize="12" FontFamily="{StaticResource MonoFont}" />
+                                    <TextBlock Text="Abdunkeln" Style="{StaticResource LabelText}" Margin="0" VerticalAlignment="Center"
+                                               ToolTip="Weniger: mehr vom Hintergrund sichtbar. Mehr: besser lesbar über hellen Fenstern." />
+                                </DockPanel>
+                                <Slider x:Name="TintSlider" Minimum="0.2" Maximum="0.95" Margin="0,6,0,0" ValueChanged="TintSlider_ValueChanged" />
+                            </StackPanel>
+                            <TextBlock x:Name="BackdropHint" Grid.Row="1" Grid.ColumnSpan="3" Margin="0,10,0,0" TextWrapping="Wrap"
+                                       Foreground="{StaticResource MutedBrush}" Visibility="Collapsed"
+                                       Text="Durchscheinende Fenster gibt es erst ab Windows 11 (Version 22H2). Auf diesem PC sieht Acrylic aus wie Classic." />
+                        </Grid>
+
                         <!-- Erscheint, sobald ein anderes Design gewählt ist als das, mit dem die App gerade läuft -->
                         <Border x:Name="RestartBar" Margin="0,18,0,0" Padding="16,12" CornerRadius="{StaticResource RowRadius}"
                                 Background="{StaticResource SurfaceBrush}" Visibility="Collapsed">

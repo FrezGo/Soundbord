@@ -43,6 +43,9 @@
     <SolidColorBrush x:Key="SubtleBrush" Color="{StaticResource SubtleColor}" />
     <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
     <SolidColorBrush x:Key="FlashBrush" Color="{StaticResource FlashColor}" />
+    <SolidColorBrush x:Key="InsetBrush" Color="{StaticResource BgColor}" />
+    <SolidColorBrush x:Key="PopupBrush" Color="{StaticResource SurfaceColor}" />
+    <SolidColorBrush x:Key="EdgeBrush" Color="Transparent" />
 
     <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
     <SolidColorBrush x:Key="OnAccentBrush" Color="{StaticResource OnAccentColor}" />

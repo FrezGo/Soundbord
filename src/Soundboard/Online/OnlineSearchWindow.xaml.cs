@@ -40,7 +40,7 @@ public partial class OnlineSearchWindow : Window
         InitializeComponent();
 
         ResultList.ItemsSource = _results;
-        SourceInitialized += (_, _) => DarkTitleBar.Apply(this);
+        SourceInitialized += (_, _) => Backdrop.Apply(this);
         Loaded += (_, _) => (HasKey ? SearchBox : KeyBox).Focus();
         UpdateKeyUi();
     }

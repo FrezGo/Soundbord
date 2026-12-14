@@ -45,6 +45,9 @@ public partial class MainWindow : Window
         _engine.SendSoundsToCable = _settings.SendSoundsToDiscord;
         _engine.MasterVolume = (float)_settings.MasterVolume;
         _engine.MicVolume = (float)_settings.MicVolume;
+        // Durchscheinend nur im Design „Acrylic“, alle anderen Designs sind deckend.
+        Backdrop.Kind = ThemeManager.Active.Glass ? _settings.WindowBackdrop : WindowBackdrop.Solid;
+        Backdrop.Tint = Math.Clamp(_settings.BackdropTint, 0.2, 0.95);
         _engine.VoiceEffect = _settings.VoiceEffect;
         BuildEffectButtons();
         SetupDevicesOnFirstRun();
@@ -61,8 +64,7 @@ public partial class MainWindow : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        DarkTitleBar.Apply(this);
-        DarkTitleBar.RoundCorners(this);
+        ApplyBackdrop();
         _hotkeys = new GlobalHotkeyManager(this);
         RegisterHotkeys();
         StartRemote();
@@ -125,6 +127,46 @@ public partial class MainWindow : Window
         if (warnings.Count > 0) SetStatus(string.Join("  ", warnings), StatusKind.Warning);
         else if (_settings.CableDeviceId != null) SetStatus("Bereit", StatusKind.Ok);
         return warnings;
+    }
+
+    // ---------- Fensterhintergrund (Design „Acrylic“: Acrylic oder Mica) ----------
+
+    /// <summary>
+    /// Durchscheinend: der Glasrahmen von Windows reicht über das ganze Fenster und Windows zeichnet die echten
+    /// Minimieren/Maximieren/Schließen-Knöpfe (inkl. Andock-Layouts). Deckend: eigene Knöpfe wie bisher.
+    /// </summary>
+    private void ApplyBackdrop()
+    {
+        bool glass = Backdrop.IsGlass;
+        System.Windows.Shell.WindowChrome.SetWindowChrome(this, new System.Windows.Shell.WindowChrome
+        {
+            CaptionHeight = 36,
+            ResizeBorderThickness = new Thickness(6),
+            GlassFrameThickness = glass ? new Thickness(-1) : new Thickness(0, 0, 0, 1),
+            CornerRadius = new CornerRadius(0),
+            UseAeroCaptionButtons = glass,
+        });
+        CaptionButtons.Visibility = glass ? Visibility.Collapsed : Visibility.Visible;
+        Backdrop.Apply(this, extendFrame: false);
+        DarkTitleBar.RoundCorners(this);
+    }
+
+    /// <summary>Acrylic ↔ Mica. Wirkt sofort, wenn das Design „Acrylic“ läuft, sonst nach dem Neustart.</summary>
+    internal void SetWindowBackdrop(WindowBackdrop kind)
+    {
+        _settings.WindowBackdrop = kind;
+        ScheduleSave();
+        if (!ThemeManager.Active.Glass) return;
+        Backdrop.Kind = kind;
+        ApplyBackdrop();
+    }
+
+    internal void SetBackdropTint(double value)
+    {
+        _settings.BackdropTint = value;
+        Backdrop.Tint = value;
+        if (Backdrop.IsGlass) Background = Backdrop.TintBrush();
+        ScheduleSave();
     }
 
     private void SendSoundsCheck_Changed(object sender, RoutedEventArgs e)

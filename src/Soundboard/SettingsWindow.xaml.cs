@@ -34,11 +34,15 @@ public partial class SettingsWindow : Window
         MicSlider.Value = settings.MicVolume;
         ToggleCheck.IsChecked = settings.ToggleToStop;
         AllBoardsCheck.IsChecked = settings.HotkeysAllBoards;
+        BackdropCombo.SelectedIndex = settings.WindowBackdrop == Models.WindowBackdrop.Mica ? 1 : 0;
+        TintSlider.Value = Math.Clamp(settings.BackdropTint, 0.2, 0.95);
+        BackdropHint.Visibility = Backdrop.IsSupported ? Visibility.Collapsed : Visibility.Visible;
+        BackdropCombo.IsEnabled = Backdrop.IsSupported;
         BuildThemeOptions();
         _loading = false;
         ShowWarnings(main.AudioWarnings);
 
-        SourceInitialized += (_, _) => DarkTitleBar.Apply(this);
+        SourceInitialized += (_, _) => Backdrop.Apply(this);
     }
 
     // ---------- Audio ----------
@@ -134,7 +138,7 @@ public partial class SettingsWindow : Window
                 BorderThickness = new Thickness(2),
                 CornerRadius = new CornerRadius(theme.Preview.CardRadius + 8),
                 Padding = new Thickness(3),
-                Child = BuildPreview(theme.Preview),
+                Child = BuildPreview(theme.Preview, theme.Glass),
             });
             content.Children.Add(name);
             content.Children.Add(new TextBlock
@@ -159,11 +163,27 @@ public partial class SettingsWindow : Window
             ThemePanel.Children.Add(button);
         }
 
+        BackdropPanel.Visibility = ThemeManager.Get(chosen).Glass ? Visibility.Visible : Visibility.Collapsed;
+
         bool pending = chosen != ThemeManager.ActiveId;
         RestartBar.Visibility = pending ? Visibility.Visible : Visibility.Collapsed;
         RestartText.Text = pending
             ? $"„{ThemeManager.Get(chosen).Name}“ ist nach einem Neustart aktiv. Sounds, Hotkeys und Einstellungen bleiben erhalten."
             : "";
+    }
+
+    private void BackdropCombo_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || BackdropCombo.SelectedIndex < 0) return;
+        _main.SetWindowBackdrop(BackdropCombo.SelectedIndex == 1 ? Models.WindowBackdrop.Mica : Models.WindowBackdrop.Acrylic);
+        if (ThemeManager.Active.Glass) Backdrop.Apply(this); // Einstellungsfenster gleich mit umstellen
+    }
+
+    private void TintSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loading) return;
+        _main.SetBackdropTint(e.NewValue);
+        if (Backdrop.IsGlass) Background = Backdrop.TintBrush();
     }
 
     private void ChooseTheme(string id)
@@ -183,7 +203,7 @@ public partial class SettingsWindow : Window
     private void Done_Click(object sender, RoutedEventArgs e) => Close();
 
     /// <summary>Mini-Hauptfenster: Titel mit Knopf, Karte mit Lautstärkeregler und Schalter, zwei Sound-Zeilen.</summary>
-    private static FrameworkElement BuildPreview(ThemePreview p)
+    private static FrameworkElement BuildPreview(ThemePreview p, bool glass)
     {
         Brush B(Color c) => new SolidColorBrush(c);
         CornerRadius R(double r, double height) => new(r < 0 ? height / 2 : r);
@@ -246,10 +266,19 @@ public partial class SettingsWindow : Window
             root.Children.Add(row);
         }
 
-        return new Border
+        var preview = new Border
         {
             Background = B(p.Background), CornerRadius = new CornerRadius(p.CardRadius + 4), Padding = new Thickness(12),
             Height = 150, Child = root,
         };
+        if (!glass) return preview;
+
+        // Glas: angedeuteter, verschwommener Desktop unter einer dunklen Tönung
+        preview.Background = new SolidColorBrush(Color.FromArgb(0xA0, p.Background.R, p.Background.G, p.Background.B));
+        var desktop = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) };
+        desktop.GradientStops.Add(new GradientStop(Color.FromRgb(0x2B, 0x4C, 0x7E), 0));
+        desktop.GradientStops.Add(new GradientStop(Color.FromRgb(0x6A, 0x3D, 0x7A), 0.55));
+        desktop.GradientStops.Add(new GradientStop(Color.FromRgb(0x1F, 0x6B, 0x6B), 1));
+        return new Border { Background = desktop, CornerRadius = preview.CornerRadius, Child = preview };
     }
 }
