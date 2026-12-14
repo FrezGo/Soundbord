@@ -2,6 +2,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Text.Json;
 using Soundboard.Audio;
+using Soundboard.Imaging;
 using Soundboard.Models;
 
 namespace Soundboard.Sharing;
@@ -39,6 +40,8 @@ public static class BoardPackage
         public double TrimStart { get; set; }
         public double TrimEnd { get; set; }
         public Hotkey? Hotkey { get; set; }
+        /// <summary>Kachelbild im ZIP (seit v0.6, ältere Versionen ignorieren es).</summary>
+        public string? Image { get; set; }
     }
 
     private sealed class SharedGroup
@@ -69,11 +72,18 @@ public static class BoardPackage
                 var entry = $"sounds/{++i:000}_{SafeName(Path.GetFileName(sound.FilePath))}";
                 // Audio ist meist schon komprimiert, starkes Packen bringt kaum etwas.
                 zip.CreateEntryFromFile(sound.FilePath, entry, CompressionLevel.Fastest);
+                string? image = null;
+                if (sound.ImagePath is { } imagePath && File.Exists(imagePath) && SoundImages.IsSupported(imagePath))
+                {
+                    image = $"images/{i:000}{Path.GetExtension(imagePath).ToLowerInvariant()}";
+                    zip.CreateEntryFromFile(imagePath, image, CompressionLevel.Fastest);
+                }
                 manifest.Sounds.Add(new SharedSound
                 {
                     Name = sound.Name, File = entry, Volume = sound.Volume,
                     TrimStart = sound.TrimStart, TrimEnd = sound.TrimEnd,
                     Hotkey = includeHotkeys ? sound.Hotkey : null,
+                    Image = image,
                 });
             }
 
@@ -127,9 +137,9 @@ public static class BoardPackage
         Directory.CreateDirectory(target);
 
         long total = 0;
-        string? Extract(ZipArchiveEntry entry)
+        string? Extract(ZipArchiveEntry entry, bool image = false)
         {
-            if (!AudioFormats.IsSupported(entry.FullName)) return null;
+            if (!(image ? SoundImages.IsSupported(entry.FullName) : AudioFormats.IsSupported(entry.FullName))) return null;
             var dest = Path.GetFullPath(Path.Combine(target, entry.FullName));
             // Zip-Slip: nichts außerhalb des Zielordners schreiben.
             if (!dest.StartsWith(target + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return null;
@@ -152,6 +162,7 @@ public static class BoardPackage
                     FilePath = path, Volume = Math.Clamp(sound.Volume, 0, 1.5), Hotkey = sound.Hotkey,
                     TrimStart = double.IsFinite(sound.TrimStart) ? sound.TrimStart : 0,
                     TrimEnd = double.IsFinite(sound.TrimEnd) ? sound.TrimEnd : 0,
+                    ImagePath = sound.Image != null && zip.GetEntry(sound.Image) is { } imageEntry ? Extract(imageEntry, image: true) : null,
                 });
             }
 

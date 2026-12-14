@@ -19,9 +19,17 @@ Desktop-Soundboard mit globalen Hotkeys. Die Sounds landen **direkt in Discord**
 - **Designs:** „Classic“ (Standard, schwarz und schlicht), „Material 3 Expressive“ mit kräftigen Farben, runden Formen und federnden Knöpfen, oder „Acrylic“: durchscheinend wie Classic aus Glas, wahlweise Acrylic (Fenster dahinter verschwommen) oder Mica (Hintergrundbild), mit einstellbarem Abdunkeln. Acrylic braucht Windows 11 (22H2). Ein Wechsel wird nach einem Neustart aktiv, „Jetzt neu starten“ erledigt das direkt.
 - Einstellungen werden automatisch gespeichert in `%AppData%\Soundboard\settings.json`
 
+## Bearbeitungsmodus und Raster
+
+Damit man nicht aus Versehen etwas verstellt, lassen sich Sounds normalerweise nur abspielen. Zum Ändern in der **Liste** auf **✎ Bearbeiten** klicken: Dann kannst du Namen, Bilder, Hotkeys und Lautstärke ändern, Sounds zuschneiden oder entfernen und Boards umbenennen oder löschen. **Fertig** sperrt wieder.
+
+Bild für einen Sound: im Bearbeitungsmodus auf das kleine Vorschaubild klicken (oder ein Bild darauf ziehen), Rechtsklick entfernt es. Das Bild wird nach `%AppData%\Soundboard\Images` kopiert und beim Teilen eines Boards mitgenommen.
+
+Das **Raster** ist nur zum Abspielen: quadratische Kacheln, das Bild füllt die ganze Kachel. Beim Drüberfahren wird es unscharf und ein ▶ erscheint, solange ein Sound läuft, leuchtet und pulsiert der Rand. Die Handy-Seite sieht genauso aus (dort erscheint das ▶ kurz beim Antippen).
+
 ## Sounds zuschneiden
 
-Klick in der Liste oder auf einer Kachel auf **✂**. Im Fenster ziehst du die beiden Marker auf Anfang und Ende (oder tippst die Sekunden ein), mit **Anhören** (oder Leertaste) hörst du den Ausschnitt nur auf den Kopfhörern. **Stille entfernen** schneidet leise Stellen am Rand automatisch ab. Die Originaldatei bleibt unverändert, gespeichert werden nur Start und Ende. Hotkeys, Handy-Fernbedienung und geteilte Boards spielen dann nur den Ausschnitt. Zugeschnittene Sounds erkennst du an der hellen Schere.
+Klick im Bearbeitungsmodus in der Liste auf **✂**. Im Fenster ziehst du die beiden Marker auf Anfang und Ende (oder tippst die Sekunden ein), mit **Anhören** (oder Leertaste) hörst du den Ausschnitt nur auf den Kopfhörern. **Stille entfernen** schneidet leise Stellen am Rand automatisch ab. Die Originaldatei bleibt unverändert, gespeichert werden nur Start und Ende. Hotkeys, Handy-Fernbedienung und geteilte Boards spielen dann nur den Ausschnitt. Zugeschnittene Sounds erkennst du an der hellen Schere.
 
 ## Boards mit Freunden teilen
 

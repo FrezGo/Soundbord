@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
                     xmlns:ctl="clr-namespace:Soundboard.Controls">
 
     <!--
@@ -63,6 +64,10 @@
     <Color x:Key="TileHoverBorderColor">#38FFFFFF</Color>
     <CornerRadius x:Key="RowRadius">10</CornerRadius>
     <CornerRadius x:Key="TileRadius">12</CornerRadius>
+    <!-- Raster-Kacheln mit Bild (quadratisch): Rundung, Leuchtrand = Rundung + 3 -->
+    <sys:Double x:Key="TileClipRadius">16</sys:Double>
+    <CornerRadius x:Key="TileCornerRadius">16</CornerRadius>
+    <CornerRadius x:Key="TileGlowRadius">19</CornerRadius>
     <CornerRadius x:Key="SegmentRadius">8</CornerRadius>
 
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>

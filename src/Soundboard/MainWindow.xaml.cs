@@ -10,6 +10,7 @@ using NAudio.CoreAudioApi;
 using Soundboard.Audio;
 using Soundboard.Dialogs;
 using Soundboard.Hotkeys;
+using Soundboard.Imaging;
 using Soundboard.Models;
 using Soundboard.Online;
 using Soundboard.Remote;
@@ -53,7 +54,7 @@ public partial class MainWindow : Window
         SetupDevicesOnFirstRun();
         UpdateStopHotkeyButton();
 
-        _remote = new RemoteServer(Dispatcher, RemoteSounds, PlayById, StopAll);
+        _remote = new RemoteServer(Dispatcher, RemoteSounds, PlayById, StopAll, RemoteImage);
 
         _loading = false;
         ApplyAudio();
@@ -299,6 +300,7 @@ public partial class MainWindow : Window
     private void Window_Drop(object sender, DragEventArgs e)
     {
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] paths) return;
+        if (TryDropImage(e, paths)) return;
         // Geteilte Boards (.soundboard) werden importiert.
         var boards = paths.Where(p => File.Exists(p) && IsBoardFile(p)).ToList();
         foreach (var file in boards) ImportBoardFile(file);
@@ -339,6 +341,10 @@ public partial class MainWindow : Window
         ListScroller.Visibility = grid ? Visibility.Collapsed : Visibility.Visible;
         GridScroller.Visibility = grid ? Visibility.Visible : Visibility.Collapsed;
 
+        // Bearbeiten gibt es nur in der Liste; das Raster ist zum Abspielen da.
+        EditButton.Visibility = grid ? Visibility.Collapsed : Visibility.Visible;
+        if (grid) IsEditing = false;
+
         // Aktive Ansicht: dunkle Fläche mit Rand, inaktive: nur Text (Ghost). Beide mit gut lesbarer Schrift.
         // Wichtig: nie Style = null setzen, sonst greift der helle Windows-Standardstil statt des dunklen Themes.
         var active = (Style)FindResource("SegmentActiveButton");
@@ -357,6 +363,7 @@ public partial class MainWindow : Window
         if (ItemOf(sender) is not { } item) return;
         _board.Sounds.Remove(item);
         _engine.Invalidate(item.FilePath);
+        ReleaseImage(item.ImagePath);
         RegisterHotkeys();
         ScheduleSave();
     }
@@ -431,9 +438,17 @@ public partial class MainWindow : Window
         bool several = _settings.Boards.Count > 1;
         return _settings.Boards.OrderBy(b => b == _board ? 0 : 1)
             .SelectMany(b => b.Sounds.Select(s => new RemoteSound(
-                RemoteServer.IdFor(s.FilePath), several ? $"{s.Name} · {b.Name}" : s.Name, s.Hotkey?.ToString())))
+                RemoteServer.IdFor(s.FilePath), several ? $"{s.Name} · {b.Name}" : s.Name, s.Hotkey?.ToString(),
+                s.ImagePath == null ? null : RemoteServer.IdFor(s.ImagePath), s.IsPlaying)))
             .DistinctBy(s => s.Id)
             .ToList();
+    }
+
+    /// <summary>Verkleinertes Kachelbild fürs Handy.</summary>
+    private byte[]? RemoteImage(string id)
+    {
+        var item = AllSounds.FirstOrDefault(s => RemoteServer.IdFor(s.FilePath) == id);
+        return SoundImages.RemoteJpeg(item?.ImagePath);
     }
 
     private void PlayById(string id)

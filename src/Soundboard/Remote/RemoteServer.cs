@@ -11,8 +11,8 @@ using System.Windows.Threading;
 
 namespace Soundboard.Remote;
 
-/// <summary>Ein Sound, wie ihn die Handy-Seite sieht.</summary>
-public sealed record RemoteSound(string Id, string Name, string? Hotkey);
+/// <summary>Ein Sound, wie ihn die Handy-Seite sieht. Image: Kennung des Bildes (ändert sich mit dem Bild), null = keins.</summary>
+public sealed record RemoteSound(string Id, string Name, string? Hotkey, string? Image, bool Playing);
 
 /// <summary>
 /// Kleiner Webserver im lokalen Netz, über den ein Handy Sounds auslösen kann.
@@ -32,16 +32,18 @@ public sealed class RemoteServer : IDisposable
     private readonly Func<IReadOnlyList<RemoteSound>> _list;
     private readonly Action<string> _play;
     private readonly Action _stop;
+    private readonly Func<string, byte[]?> _image;
     private readonly ConcurrentDictionary<IPAddress, (int Count, DateTime Until)> _failures = new();
     private TcpListener? _listener;
     private CancellationTokenSource? _cts;
 
-    public RemoteServer(Dispatcher ui, Func<IReadOnlyList<RemoteSound>> list, Action<string> play, Action stop)
+    public RemoteServer(Dispatcher ui, Func<IReadOnlyList<RemoteSound>> list, Action<string> play, Action stop, Func<string, byte[]?> image)
     {
         _ui = ui;
         _list = list;
         _play = play;
         _stop = stop;
+        _image = image;
     }
 
     public string Token { get; set; } = NewToken();
@@ -239,6 +241,11 @@ public sealed class RemoteServer : IDisposable
             case ("GET", "/api/sounds"):
                 var sounds = _ui.Invoke(_list);
                 return (200, "application/json", JsonSerializer.SerializeToUtf8Bytes(sounds, Json));
+
+            case ("GET", "/api/image"):
+                if (!req.Query.TryGetValue("id", out var imageId)) return (400, "text/plain", Array.Empty<byte>());
+                var jpeg = _ui.Invoke(() => _image(imageId));
+                return jpeg == null ? (404, "text/plain", Array.Empty<byte>()) : (200, "image/jpeg", jpeg);
 
             case ("POST", "/api/play"):
                 if (!req.Query.TryGetValue("id", out var id)) return (400, "text/plain", Array.Empty<byte>());
