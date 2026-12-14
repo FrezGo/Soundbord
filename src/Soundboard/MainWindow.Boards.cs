@@ -68,12 +68,12 @@ public partial class MainWindow
                 Margin = new Thickness(0, 0, 6, 6),
                 ToolTip = (board.Sounds.Count == 1 ? "1 Sound" : $"{board.Sounds.Count} Sounds")
                           + (board.Groups.Count > 0 ? $", {board.Groups.Count} Gruppe(n)" : "")
-                          + "\nDoppelklick: umbenennen",
+                          + (IsEditing ? "\nDoppelklick: umbenennen" : ""),
             };
             if (on) button.Style = (Style)FindResource("PrimaryButton");
             var current = board;
             button.Click += (_, _) => { if (current != _board) SwitchBoard(current); };
-            button.MouseDoubleClick += (_, e) => { e.Handled = true; RenameBoard(current); };
+            button.MouseDoubleClick += (_, e) => { if (!IsEditing) return; e.Handled = true; RenameBoard(current); };
             BoardTabs.Children.Add(button);
         }
 
@@ -132,6 +132,7 @@ public partial class MainWindow
             foreach (var s in board.Sounds) _engine.Invalidate(s.FilePath);
             BoardPackage.DeleteImportFolder(board);
         }
+        foreach (var s in board.Sounds) ReleaseImage(s.ImagePath);
         SwitchBoard(_settings.Boards[Math.Min(index, _settings.Boards.Count - 1)]);
         RegisterHotkeys();
         SetStatus($"Board „{board.Name}“ gelöscht.");
