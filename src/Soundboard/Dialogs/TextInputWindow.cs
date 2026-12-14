@@ -37,7 +37,7 @@ public sealed class TextInputWindow : Window
         panel.Children.Add(buttons);
         Content = panel;
 
-        SourceInitialized += (_, _) => DarkTitleBar.Apply(this);
+        SourceInitialized += (_, _) => Backdrop.Apply(this);
         Loaded += (_, _) => { _box.Focus(); _box.SelectAll(); Keyboard.Focus(_box); };
     }
 

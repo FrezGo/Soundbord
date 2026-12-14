@@ -40,8 +40,9 @@ public static class DarkTitleBar
             if (DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref on, sizeof(int)) != 0)
                 DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE_OLD, ref on, sizeof(int));
 
-            // Windows 11: Titelleiste exakt in der Hintergrundfarbe (#09090B, Format 0x00BBGGRR).
-            int caption = 0x000B0909;
+            // Windows 11: Titelleiste exakt in der Hintergrundfarbe des Designs (Format 0x00BBGGRR).
+            var bg = ThemeManager.BackgroundColor;
+            int caption = bg.R | (bg.G << 8) | (bg.B << 16);
             DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, ref caption, sizeof(int));
         }
         catch

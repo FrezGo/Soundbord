@@ -55,7 +55,7 @@ public sealed class HotkeyCaptureWindow : Window
         });
         Content = panel;
 
-        SourceInitialized += (_, _) => DarkTitleBar.Apply(this);
+        SourceInitialized += (_, _) => Backdrop.Apply(this);
         PreviewKeyDown += OnPreviewKeyDown;
     }
 

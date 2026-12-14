@@ -37,7 +37,7 @@
                     <Button DockPanel.Dock="Right" Content="Speichern" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"
                             Click="SaveKey_Click" />
                     <Button DockPanel.Dock="Right" Content="Schlüssel holen ↗" Margin="8,0,0,0" Click="GetKey_Click" />
-                    <Border Background="{StaticResource BgBrush}" BorderBrush="{StaticResource BorderStrongBrush}"
+                    <Border Background="{StaticResource InsetBrush}" BorderBrush="{StaticResource BorderStrongBrush}"
                             BorderThickness="1" CornerRadius="8" Padding="2">
                         <TextBox x:Name="KeyBox" FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center"
                                  ToolTip="Hier den API-Schlüssel einfügen (Strg + V)" />

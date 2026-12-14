@@ -20,8 +20,6 @@ namespace Soundboard;
 
 public partial class MainWindow : Window
 {
-    private static readonly AudioDevice Off = new(null, "(aus)");
-
     private readonly AudioEngine _engine = new();
     private readonly AppSettings _settings;
     private readonly DispatcherTimer _saveTimer;
@@ -44,16 +42,16 @@ public partial class MainWindow : Window
         ApplySoundView(_settings.SoundView);
 
         MasterSlider.Value = _settings.MasterVolume;
-        MicSlider.Value = _settings.MicVolume;
-        MicCheck.IsChecked = _settings.MicPassthrough;
         SendSoundsCheck.IsChecked = _settings.SendSoundsToDiscord;
         _engine.SendSoundsToCable = _settings.SendSoundsToDiscord;
-        ToggleCheck.IsChecked = _settings.ToggleToStop;
-        AllBoardsCheck.IsChecked = _settings.HotkeysAllBoards;
         _engine.MasterVolume = (float)_settings.MasterVolume;
+        _engine.MicVolume = (float)_settings.MicVolume;
+        // Durchscheinend nur im Design „Acrylic“, alle anderen Designs sind deckend.
+        Backdrop.Kind = ThemeManager.Active.Glass ? _settings.WindowBackdrop : WindowBackdrop.Solid;
+        Backdrop.Tint = Math.Clamp(_settings.BackdropTint, 0.2, 0.95);
         _engine.VoiceEffect = _settings.VoiceEffect;
         BuildEffectButtons();
-        LoadDevices();
+        SetupDevicesOnFirstRun();
         UpdateStopHotkeyButton();
 
         _remote = new RemoteServer(Dispatcher, RemoteSounds, PlayById, StopAll, RemoteImage);
@@ -67,8 +65,7 @@ public partial class MainWindow : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        DarkTitleBar.Apply(this);
-        DarkTitleBar.RoundCorners(this);
+        ApplyBackdrop();
         _hotkeys = new GlobalHotkeyManager(this);
         RegisterHotkeys();
         StartRemote();
@@ -86,52 +83,35 @@ public partial class MainWindow : Window
     }
 
     // ---------- Geräte ----------
+    // Die Auswahl selbst passiert im Einstellungsfenster (SettingsWindow); hier werden die gespeicherten Geräte angewendet.
 
-    private void LoadDevices()
+    internal AppSettings Settings => _settings;
+
+    /// <summary>Probleme beim letzten Anwenden der Geräte (für das Einstellungsfenster).</summary>
+    internal IReadOnlyList<string> AudioWarnings { get; private set; } = Array.Empty<string>();
+
+    private void SetupDevicesOnFirstRun()
     {
+        if (!_settings.FirstRun) return;
+        // Erste Einrichtung: VB-CABLE automatisch erkennen, Standard-Kopfhörer und -Mikrofon vorwählen.
         var render = AudioEngine.GetDevices(DataFlow.Render);
-        var capture = AudioEngine.GetDevices(DataFlow.Capture);
-
-        var cableList = new List<AudioDevice> { Off };
-        cableList.AddRange(render);
-        CableCombo.ItemsSource = cableList;
-
-        var monitorList = new List<AudioDevice> { Off };
-        monitorList.AddRange(render);
-        MonitorCombo.ItemsSource = monitorList;
-
-        MicCombo.ItemsSource = capture;
-
-        if (_settings.FirstRun)
-        {
-            // Erste Einrichtung: VB-CABLE automatisch erkennen, Standard-Kopfhörer und -Mikrofon vorwählen.
-            _settings.CableDeviceId = render.FirstOrDefault(d => d.Name.Contains("CABLE Input", StringComparison.OrdinalIgnoreCase))?.Id;
-            _settings.MonitorDeviceId = AudioEngine.GetDefaultDeviceId(DataFlow.Render, Role.Multimedia);
-            _settings.MicDeviceId = AudioEngine.GetDefaultDeviceId(DataFlow.Capture, Role.Communications);
-            _settings.FirstRun = false;
-            if (_settings.CableDeviceId == null)
-                SetStatus("Kein „CABLE Input“ gefunden. Installiere VB-CABLE (siehe README), damit Discord die Sounds hört. Bis dahin hörst nur du sie.", StatusKind.Warning);
-        }
-
-        CableCombo.SelectedItem = cableList.FirstOrDefault(d => d.Id == _settings.CableDeviceId) ?? Off;
-        MonitorCombo.SelectedItem = monitorList.FirstOrDefault(d => d.Id == _settings.MonitorDeviceId) ?? Off;
-        MicCombo.SelectedItem = capture.FirstOrDefault(d => d.Id == _settings.MicDeviceId) ?? capture.FirstOrDefault();
+        _settings.CableDeviceId = render.FirstOrDefault(d => d.Name.Contains("CABLE Input", StringComparison.OrdinalIgnoreCase))?.Id;
+        _settings.MonitorDeviceId = AudioEngine.GetDefaultDeviceId(DataFlow.Render, Role.Multimedia);
+        _settings.MicDeviceId = AudioEngine.GetDefaultDeviceId(DataFlow.Capture, Role.Communications);
+        _settings.FirstRun = false;
+        if (_settings.CableDeviceId == null)
+            SetStatus("Kein „CABLE Input“ gefunden. Installiere VB-CABLE (siehe README), damit Discord die Sounds hört. Bis dahin hörst nur du sie.", StatusKind.Warning);
     }
 
-    private void ApplyAudio()
+    /// <summary>Wendet die gespeicherten Geräte an. Liefert Warnungen zurück, die auch das Einstellungsfenster anzeigt.</summary>
+    internal IReadOnlyList<string> ApplyAudio()
     {
-        if (_loading) return;
-
-        var cable = CableCombo.SelectedItem as AudioDevice;
-        var monitor = MonitorCombo.SelectedItem as AudioDevice;
-        var mic = MicCombo.SelectedItem as AudioDevice;
-        bool micOn = MicCheck.IsChecked == true;
-
-        _settings.CableDeviceId = cable?.Id;
-        _settings.MonitorDeviceId = monitor?.Id;
-        _settings.MicDeviceId = mic?.Id;
-        _settings.MicPassthrough = micOn;
+        if (_loading) return Array.Empty<string>();
         ScheduleSave();
+
+        bool micOn = _settings.MicPassthrough;
+        var mic = _settings.MicDeviceId == null ? null
+            : AudioEngine.GetDevices(DataFlow.Capture).FirstOrDefault(d => d.Id == _settings.MicDeviceId);
 
         var warnings = new List<string>();
         if (micOn && mic != null && mic.Name.Contains("CABLE Output", StringComparison.OrdinalIgnoreCase))
@@ -140,13 +120,55 @@ public partial class MainWindow : Window
             micOn = false;
         }
 
-        warnings.AddRange(_engine.Configure(cable?.Id, monitor?.Id, mic?.Id, micOn, (float)MicSlider.Value));
-        if (cable?.Id == null || warnings.Count > 0) ShowSettings(true); // Problem gleich sichtbar machen
+        warnings.AddRange(_engine.Configure(_settings.CableDeviceId, _settings.MonitorDeviceId, _settings.MicDeviceId, micOn, (float)_settings.MicVolume));
+
+        AudioWarnings = warnings;
+        // Punkt am Zahnrad: in den Einstellungen gibt es etwas zu tun.
+        SettingsBadge.Visibility = _settings.CableDeviceId == null || warnings.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (warnings.Count > 0) SetStatus(string.Join("  ", warnings), StatusKind.Warning);
-        else if (cable?.Id != null) SetStatus("Bereit", StatusKind.Ok);
+        else if (_settings.CableDeviceId != null) SetStatus("Bereit", StatusKind.Ok);
+        return warnings;
     }
 
-    private void AudioSetting_Changed(object sender, RoutedEventArgs e) => ApplyAudio();
+    // ---------- Fensterhintergrund (Design „Acrylic“: Acrylic oder Mica) ----------
+
+    /// <summary>
+    /// Durchscheinend: der Glasrahmen von Windows reicht über das ganze Fenster und Windows zeichnet die echten
+    /// Minimieren/Maximieren/Schließen-Knöpfe (inkl. Andock-Layouts). Deckend: eigene Knöpfe wie bisher.
+    /// </summary>
+    private void ApplyBackdrop()
+    {
+        bool glass = Backdrop.IsGlass;
+        System.Windows.Shell.WindowChrome.SetWindowChrome(this, new System.Windows.Shell.WindowChrome
+        {
+            CaptionHeight = 36,
+            ResizeBorderThickness = new Thickness(6),
+            GlassFrameThickness = glass ? new Thickness(-1) : new Thickness(0, 0, 0, 1),
+            CornerRadius = new CornerRadius(0),
+            UseAeroCaptionButtons = glass,
+        });
+        CaptionButtons.Visibility = glass ? Visibility.Collapsed : Visibility.Visible;
+        Backdrop.Apply(this, extendFrame: false);
+        DarkTitleBar.RoundCorners(this);
+    }
+
+    /// <summary>Acrylic ↔ Mica. Wirkt sofort, wenn das Design „Acrylic“ läuft, sonst nach dem Neustart.</summary>
+    internal void SetWindowBackdrop(WindowBackdrop kind)
+    {
+        _settings.WindowBackdrop = kind;
+        ScheduleSave();
+        if (!ThemeManager.Active.Glass) return;
+        Backdrop.Kind = kind;
+        ApplyBackdrop();
+    }
+
+    internal void SetBackdropTint(double value)
+    {
+        _settings.BackdropTint = value;
+        Backdrop.Tint = value;
+        if (Backdrop.IsGlass) Background = Backdrop.TintBrush();
+        ScheduleSave();
+    }
 
     private void SendSoundsCheck_Changed(object sender, RoutedEventArgs e)
     {
@@ -158,16 +180,35 @@ public partial class MainWindow : Window
         SetStatus(on ? "Sounds gehen wieder an Discord." : "Sounds hörst jetzt nur du, Discord hört sie nicht.", StatusKind.Ok);
     }
 
-    private void Settings_Click(object sender, RoutedEventArgs e) =>
-        ShowSettings(SettingsPanel.Visibility != Visibility.Visible);
+    private void Settings_Click(object sender, RoutedEventArgs e) => OpenSettings();
+
+    private void OpenSettings()
+    {
+        var window = new SettingsWindow(this);
+        window.ShowDialog();
+        if (window.RestartRequested)
+        {
+            SaveNow();
+            ThemeManager.Restart(this); // anderes Design: App neu starten
+        }
+    }
+
+    protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
+    {
+        // Strg + , öffnet die Einstellungen (wie in vielen Apps)
+        if (e.Key == System.Windows.Input.Key.OemComma && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
+        {
+            e.Handled = true;
+            OpenSettings();
+            return;
+        }
+        base.OnPreviewKeyDown(e);
+    }
 
     private void EffectsToggle_Click(object sender, RoutedEventArgs e) =>
         ShowSection(EffectsPanel, EffectsChevron, EffectsPanel.Visibility != Visibility.Visible);
 
-    /// <summary>Klappt die Einstellungen (Geräte, Mikrofon, Hotkeys, Wiedergabe) in der Audio-Karte auf oder zu.</summary>
-    private void ShowSettings(bool show) => ShowSection(SettingsPanel, SettingsChevron, show);
-
-    /// <summary>Auf-/Zuklappen eines Bereichs der Audio-Karte; beide starten eingeklappt, damit mehr Platz für Sounds bleibt.</summary>
+    /// <summary>Auf-/Zuklappen eines Bereichs der Audio-Karte; startet eingeklappt, damit mehr Platz für Sounds bleibt.</summary>
     private void ShowSection(FrameworkElement panel, TextBlock chevron, bool show)
     {
         chevron.Text = show ? "▴" : "▾";
@@ -190,11 +231,11 @@ public partial class MainWindow : Window
         if (!_loading) ScheduleSave();
     }
 
-    private void MicSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    internal void SetMicVolume(double value)
     {
-        _engine.MicVolume = (float)e.NewValue;
-        _settings.MicVolume = e.NewValue;
-        if (!_loading) ScheduleSave();
+        _engine.MicVolume = (float)value;
+        _settings.MicVolume = value;
+        ScheduleSave();
     }
 
     // ---------- Sounds ----------
@@ -514,7 +555,7 @@ public partial class MainWindow : Window
         BuildEffectButtons();
         ScheduleSave();
 
-        if (MicCheck.IsChecked != true || _settings.CableDeviceId == null)
+        if (!_settings.MicPassthrough || _settings.CableDeviceId == null)
             SetStatus("Stimmeffekte wirken nur, wenn ein Discord-Ausgang gewählt und „Mikrofon mitsenden“ an ist.", StatusKind.Warning);
         else
             SetStatus(effect == VoiceEffect.None ? "Stimmeffekt aus." : $"Stimmeffekt: {VoiceEffects.DisplayName(effect)}", StatusKind.Ok);
@@ -545,7 +586,7 @@ public partial class MainWindow : Window
         var active = _engine.VoiceEffect;
         var text = (Brush)FindResource("TextBrush");
         var muted = (Brush)FindResource("MutedBrush");
-        var dark = (Brush)FindResource("BgBrush");
+        var onAccent = (Brush)FindResource("OnAccentBrush");
         var subtle = (Brush)FindResource("SubtleBrush");
 
         EffectsInfo.Text = active == VoiceEffect.None ? "aus" : VoiceEffects.DisplayName(active);
@@ -559,14 +600,14 @@ public partial class MainWindow : Window
             content.Children.Add(new TextBlock
             {
                 Text = VoiceEffects.DisplayName(effect),
-                Foreground = on ? dark : text,
+                Foreground = on ? onAccent : text,
                 FontWeight = on ? FontWeights.SemiBold : FontWeights.Medium,
                 HorizontalAlignment = HorizontalAlignment.Center,
             });
             content.Children.Add(new TextBlock
             {
                 Text = hotkey?.ToString() ?? "kein Hotkey",
-                Foreground = on ? dark : (hotkey == null ? subtle : muted),
+                Foreground = on ? onAccent : (hotkey == null ? subtle : muted),
                 Opacity = on ? 0.7 : 1,
                 FontFamily = (FontFamily)FindResource("MonoFont"),
                 FontSize = 11,
@@ -589,17 +630,16 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ToggleCheck_Changed(object sender, RoutedEventArgs e)
+    internal void SetToggleToStop(bool on)
     {
-        if (_loading) return;
-        _settings.ToggleToStop = ToggleCheck.IsChecked == true;
+        _settings.ToggleToStop = on;
         ScheduleSave();
     }
 
-    private void AllBoardsCheck_Changed(object sender, RoutedEventArgs e)
+    internal void SetHotkeysAllBoards(bool on)
     {
-        if (_loading) return;
-        _settings.HotkeysAllBoards = AllBoardsCheck.IsChecked == true;
+        if (_settings.HotkeysAllBoards == on) return;
+        _settings.HotkeysAllBoards = on;
         RegisterHotkeys();
         ScheduleSave();
         if (_settings.HotkeysAllBoards)
@@ -636,11 +676,11 @@ public partial class MainWindow : Window
     private void SetStatus(string text, StatusKind kind = StatusKind.Info)
     {
         StatusText.Text = text;
-        StatusDot.Fill = new SolidColorBrush(kind switch
+        StatusDot.Fill = (Brush)FindResource(kind switch
         {
-            StatusKind.Ok => Color.FromRgb(0x4A, 0xDE, 0x80),
-            StatusKind.Warning => Color.FromRgb(0xFB, 0xBF, 0x24),
-            _ => Color.FromRgb(0x71, 0x71, 0x7A),
+            StatusKind.Ok => "OkBrush",
+            StatusKind.Warning => "WarnBrush",
+            _ => "SubtleBrush",
         });
         StatusText.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(250)));
     }
@@ -702,6 +742,13 @@ public partial class MainWindow : Window
         if (_loading) return;
         _saveTimer.Stop();
         _saveTimer.Start();
+    }
+
+    /// <summary>Speichert sofort, z. B. vor einem Neustart für ein anderes Design.</summary>
+    internal void SaveNow()
+    {
+        _saveTimer.Stop();
+        Save();
     }
 
     private void Save()
