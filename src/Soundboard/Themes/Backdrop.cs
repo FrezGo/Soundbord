@@ -10,7 +10,7 @@ namespace Soundboard.Themes;
 /// Durchscheinender Fensterhintergrund über das Windows-11-Backdrop (wie Windhawk „Translucent Windows“):
 /// Acrylic = unscharf, was hinter dem Fenster liegt; Mica = dezent das Hintergrundbild.
 /// WPF zeichnet dafür selbst nichts Deckendes, nur eine dunkle Tönung (Tint) darüber, damit Text lesbar bleibt.
-/// Braucht Windows 11 22H2 (Build 22621) oder neuer, sonst bleibt das Fenster deckend.
+/// Am besten ab Windows 11 22H2 (Build 22621); ältere Versionen ab Windows 10 1803 bekommen eine einfache Unschärfe.
 /// </summary>
 public static class Backdrop
 {
@@ -30,8 +30,72 @@ public static class Backdrop
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
-    /// <summary>Windows 11 22H2+: nur dort gibt es Acrylic/Mica per DWM.</summary>
-    public static bool IsSupported { get; } = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621);
+    // Akzent-Richtlinie (undokumentiert, seit Windows 10 stabil): unscharfer Hintergrund ohne DWM-Backdrop
+    private const int DWMWA_MICA_EFFECT = 1029;
+    private const int WCA_ACCENT_POLICY = 19;
+    private const int ACCENT_DISABLED = 0;
+    private const int ACCENT_ENABLE_BLURBEHIND = 3;
+    private const int ACCENT_ENABLE_ACRYLICBLURBEHIND = 4;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct AccentPolicy { public int AccentState, AccentFlags, GradientColor, AnimationId; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WindowCompositionAttributeData { public int Attribute; public IntPtr Data; public int SizeOfData; }
+
+    [DllImport("user32.dll")]
+    private static extern int SetWindowCompositionAttribute(IntPtr hwnd, ref WindowCompositionAttributeData data);
+
+    private static void SetAccent(IntPtr hwnd, int state)
+    {
+        // Fast durchsichtige Grundfarbe (AABBGGRR); die eigentliche Abdunkelung zeichnet WPF (TintBrush).
+        // Alpha 0 meiden: dann zeichnet Windows die Fläche bei manchen Versionen deckend.
+        var accent = new AccentPolicy { AccentState = state, AccentFlags = 2, GradientColor = 0x01000000 };
+        int size = Marshal.SizeOf<AccentPolicy>();
+        IntPtr ptr = Marshal.AllocHGlobal(size);
+        try
+        {
+            Marshal.StructureToPtr(accent, ptr, false);
+            var data = new WindowCompositionAttributeData { Attribute = WCA_ACCENT_POLICY, Data = ptr, SizeOfData = size };
+            SetWindowCompositionAttribute(hwnd, ref data);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(ptr);
+        }
+    }
+
+    /// <summary>Windows 11 22H2+ (Build 22621): offizielles Acrylic/Mica per DWMWA_SYSTEMBACKDROP_TYPE.</summary>
+    public static bool HasSystemBackdrop { get; } = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621);
+
+    /// <summary>Windows 11 21H2 (Build 22000): Mica nur über das alte, undokumentierte Attribut 1029.</summary>
+    private static bool IsWindows11 { get; } = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000);
+
+    /// <summary>
+    /// Durchscheinend geht ab Windows 10 1803 (Build 17134). Vor Windows 11 22H2 über die Akzent-Richtlinie
+    /// (SetWindowCompositionAttribute), die auch Windhawk-Mods und Taskleisten-Tools nutzen.
+    /// </summary>
+    public static bool IsSupported { get; } = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17134);
+
+    /// <summary>
+    /// false, wenn in Windows „Transparenzeffekte“ ausgeschaltet sind (Einstellungen › Personalisierung › Farben,
+    /// auch der Energiesparmodus schaltet sie ab). Dann zeichnet Windows Acrylic/Mica deckend.
+    /// </summary>
+    public static bool TransparencyEnabled
+    {
+        get
+        {
+            try
+            {
+                using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+                return key?.GetValue("EnableTransparency") is not int value || value != 0;
+            }
+            catch
+            {
+                return true;
+            }
+        }
+    }
 
     /// <summary>Gewählte Art, gilt für alle Fenster der App. Nur das Design „Acrylic“ nutzt Glas, alle anderen sind deckend
     /// (siehe MainWindow-Konstruktor).</summary>
@@ -72,16 +136,32 @@ public static class Backdrop
             if (HwndSource.FromHwnd(hwnd)?.CompositionTarget is { } target)
                 target.BackgroundColor = glass ? Colors.Transparent : ThemeManager.BackgroundColor;
 
-            if (extendFrame)
+            // Ohne über das ganze Fenster ausgedehnten Rahmen zeichnet DWM das Backdrop nur in der (hier unsichtbaren)
+            // Titelleiste. Das Hauptfenster erledigt das über WindowChrome; doppelt schadet nicht.
+            if (extendFrame || glass)
             {
                 var margins = glass ? new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 } : new Margins();
                 DwmExtendFrameIntoClientArea(hwnd, ref margins);
             }
 
-            if (IsSupported)
+            if (HasSystemBackdrop)
             {
+                // Windows 11 22H2+: offizieller Weg
                 int type = !glass ? DWMSBT_NONE : Kind == WindowBackdrop.Mica ? DWMSBT_MAINWINDOW : DWMSBT_TRANSIENTWINDOW;
-                DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref type, sizeof(int));
+                if (DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref type, sizeof(int)) != 0 && glass)
+                    SetAccent(hwnd, ACCENT_ENABLE_ACRYLICBLURBEHIND); // abgelehnt: auf die Akzent-Richtlinie ausweichen
+            }
+            else if (IsWindows11 && Kind == WindowBackdrop.Mica)
+            {
+                // Windows 11 21H2: Mica über das alte Attribut
+                int on = glass ? 1 : 0;
+                DwmSetWindowAttribute(hwnd, DWMWA_MICA_EFFECT, ref on, sizeof(int));
+            }
+            else if (IsSupported)
+            {
+                // Windows 10 / Windows 11 21H2 (Acrylic): Akzent-Richtlinie. Unter Windows 10 nur einfache Unschärfe,
+                // weil Acrylic dort beim Verschieben des Fensters stark ruckelt.
+                SetAccent(hwnd, !glass ? ACCENT_DISABLED : IsWindows11 ? ACCENT_ENABLE_ACRYLICBLURBEHIND : ACCENT_ENABLE_BLURBEHIND);
             }
 
             // DarkTitleBar färbt die Titelleiste deckend ein; bei Glas soll sie mit durchscheinen.

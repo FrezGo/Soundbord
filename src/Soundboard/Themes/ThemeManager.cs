@@ -25,6 +25,7 @@ public sealed record ThemeInfo(string Id, string Name, string Description, strin
 public static class ThemeManager
 {
     public const string DefaultId = "dark";
+    public const string Material3Id = "material3";
 
     public static IReadOnlyList<ThemeInfo> All { get; } = new[]
     {
@@ -63,7 +64,7 @@ public static class ThemeManager
     /// <summary>Lädt das gespeicherte Design. Muss vor dem ersten Fenster laufen (Program.Main).</summary>
     public static void ApplyAtStartup(Application app)
     {
-        var theme = Get(ReadSavedThemeId());
+        var theme = Get(ReadSavedString(nameof(AppSettings.Theme)));
         if (theme.Id == DefaultId) return; // Dark.xaml steckt schon in App.xaml
 
         try
@@ -72,6 +73,8 @@ public static class ThemeManager
             var merged = app.Resources.MergedDictionaries;
             if (merged.Count > 0) merged[0] = dictionary; else merged.Add(dictionary);
             ActiveId = theme.Id;
+            if (theme.Id == Material3Id)
+                Material3Palettes.Apply(app, ReadSavedString(nameof(AppSettings.M3Palette)));
         }
         catch
         {
@@ -79,14 +82,14 @@ public static class ThemeManager
         }
     }
 
-    /// <summary>Liest nur das Feld "Theme" aus settings.json, ohne die ganzen Einstellungen zu laden.</summary>
-    private static string? ReadSavedThemeId()
+    /// <summary>Liest ein einzelnes Textfeld (z. B. "Theme") aus settings.json, ohne die ganzen Einstellungen zu laden.</summary>
+    private static string? ReadSavedString(string name)
     {
         try
         {
             if (!File.Exists(SettingsStore.FilePath)) return null;
             using var doc = JsonDocument.Parse(File.ReadAllText(SettingsStore.FilePath));
-            return doc.RootElement.TryGetProperty(nameof(AppSettings.Theme), out var value) ? value.GetString() : null;
+            return doc.RootElement.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
         }
         catch
         {

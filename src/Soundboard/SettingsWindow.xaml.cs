@@ -37,8 +37,16 @@ public partial class SettingsWindow : Window
         AutostartCheck.IsChecked = settings.StartWithWindows;
         BackdropCombo.SelectedIndex = settings.WindowBackdrop == Models.WindowBackdrop.Mica ? 1 : 0;
         TintSlider.Value = Math.Clamp(settings.BackdropTint, 0.2, 0.95);
-        BackdropHint.Visibility = Backdrop.IsSupported ? Visibility.Collapsed : Visibility.Visible;
         BackdropCombo.IsEnabled = Backdrop.IsSupported;
+        if (!Backdrop.IsSupported)
+            BackdropHint.Text = "Durchscheinende Fenster gibt es erst ab Windows 10 (Version 1803). Auf diesem PC sieht Acrylic aus wie Classic.";
+        else if (!Backdrop.TransparencyEnabled)
+            BackdropHint.Text = "In Windows sind die Transparenzeffekte ausgeschaltet, darum bleibt das Fenster deckend. Einschalten unter "
+                + "Einstellungen › Personalisierung › Farben › Transparenzeffekte (der Energiesparmodus schaltet sie ebenfalls ab).";
+        else if (!Backdrop.HasSystemBackdrop)
+            BackdropHint.Text = "Dieses Windows ist älter als Windows 11 22H2: Statt echtem Acrylic gibt es eine einfache Unschärfe.";
+        BackdropHint.Visibility = !Backdrop.IsSupported || !Backdrop.TransparencyEnabled || !Backdrop.HasSystemBackdrop
+            ? Visibility.Visible : Visibility.Collapsed;
         BuildThemeOptions();
         _loading = false;
         ShowWarnings(main.AudioWarnings);
@@ -144,7 +152,9 @@ public partial class SettingsWindow : Window
                 BorderThickness = new Thickness(2),
                 CornerRadius = new CornerRadius(theme.Preview.CardRadius + 8),
                 Padding = new Thickness(3),
-                Child = BuildPreview(theme.Preview, theme.Glass),
+                Child = BuildPreview(theme.Id == ThemeManager.Material3Id
+                    ? Material3Palettes.Preview(Material3Palettes.Get(_main.Settings.M3Palette))
+                    : theme.Preview, theme.Glass),
             });
             content.Children.Add(name);
             content.Children.Add(new TextBlock
@@ -170,12 +180,69 @@ public partial class SettingsWindow : Window
         }
 
         BackdropPanel.Visibility = ThemeManager.Get(chosen).Glass ? Visibility.Visible : Visibility.Collapsed;
+        BuildPaletteOptions(chosen == ThemeManager.Material3Id);
 
-        bool pending = chosen != ThemeManager.ActiveId;
-        RestartBar.Visibility = pending ? Visibility.Visible : Visibility.Collapsed;
-        RestartText.Text = pending
+        var palette = Material3Palettes.Get(_main.Settings.M3Palette);
+        bool themePending = chosen != ThemeManager.ActiveId;
+        bool palettePending = !themePending && chosen == ThemeManager.Material3Id && palette.Id != Material3Palettes.ActiveId;
+        RestartBar.Visibility = themePending || palettePending ? Visibility.Visible : Visibility.Collapsed;
+        RestartText.Text = themePending
             ? $"„{ThemeManager.Get(chosen).Name}“ ist nach einem Neustart aktiv. Sounds, Hotkeys und Einstellungen bleiben erhalten."
-            : "";
+            : palettePending
+                ? $"Die Farbpalette „{palette.Name}“ ist nach einem Neustart aktiv."
+                : "";
+    }
+
+    /// <summary>Runde Farbmuster für die Paletten von „Material 3 Expressive“: Akzentfarbe mit Container-Farbe als Rand.</summary>
+    private void BuildPaletteOptions(bool visible)
+    {
+        PalettePanel.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        PaletteSwatches.Children.Clear();
+        if (!visible) return;
+
+        var chosen = Material3Palettes.Get(_main.Settings.M3Palette).Id;
+        var accent = (Brush)FindResource("AccentBrush");
+        foreach (var palette in Material3Palettes.All)
+        {
+            bool selected = palette.Id == chosen;
+            var swatch = new Grid { Width = 44, Height = 44, HorizontalAlignment = HorizontalAlignment.Center };
+            swatch.Children.Add(new Ellipse
+            {
+                Stroke = selected ? accent : Brushes.Transparent, StrokeThickness = 2,
+            });
+            swatch.Children.Add(new Ellipse { Margin = new Thickness(5), Fill = new SolidColorBrush(palette.AccentContainer) });
+            swatch.Children.Add(new Ellipse { Margin = new Thickness(11), Fill = new SolidColorBrush(palette.Accent) });
+
+            var content = new StackPanel { Width = 64 };
+            content.Children.Add(swatch);
+            content.Children.Add(new TextBlock
+            {
+                Text = palette.Name, FontSize = 12, Margin = new Thickness(0, 6, 0, 0),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal,
+            });
+
+            var button = new Button
+            {
+                Content = content,
+                Style = (Style)FindResource("GhostButton"),
+                Tag = "16",
+                Padding = new Thickness(6, 8, 6, 8),
+                Margin = new Thickness(0, 0, 4, 0),
+                ToolTip = selected ? "Diese Farbpalette ist gewählt" : $"Farbpalette „{palette.Name}“ wählen",
+            };
+            var id = palette.Id;
+            button.Click += (_, _) => ChoosePalette(id);
+            PaletteSwatches.Children.Add(button);
+        }
+    }
+
+    private void ChoosePalette(string id)
+    {
+        if (_main.Settings.M3Palette == id) return;
+        _main.Settings.M3Palette = id;
+        _main.SaveNow();
+        BuildThemeOptions();
     }
 
     private void BackdropCombo_Changed(object sender, SelectionChangedEventArgs e)
