@@ -22,7 +22,7 @@ public static class SoundImages
     public static string Root { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Soundboard", "Images");
 
-    private const int DecodeSize = 480;   // Kacheln sind höchstens ~250 px groß, so bleibt es auch auf 200 % scharf
+    private const int DecodeSize = 720;   // Kacheln sind bis ~315 px groß (+8 % beim Hover), so bleibt es auch auf 200 % Skalierung scharf
     private const int RemoteSize = 320;   // fürs Handy reicht weniger
 
     private static readonly ConcurrentDictionary<string, ImageSource?> Cache = new(StringComparer.OrdinalIgnoreCase);

@@ -51,6 +51,9 @@ public sealed class AppSettings
     /// dieselbe Taste darf dann in jedem Board etwas anderes abspielen. Stopp und Stimmeffekte gelten immer.</summary>
     public bool HotkeysAllBoards { get; set; } = true;
 
+    /// <summary>Mit Windows starten (minimiert, damit die Hotkeys gleich nach dem Anmelden gehen).</summary>
+    public bool StartWithWindows { get; set; } = true;
+
     /// <summary>Gewähltes Design (siehe Themes/ThemeManager.cs), z. B. "dark" oder "material3". Wirkt nach einem Neustart.</summary>
     public string Theme { get; set; } = "dark";
 

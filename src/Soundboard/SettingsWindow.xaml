@@ -94,13 +94,23 @@
                             </StackPanel>
                         </DockPanel>
 
-                        <DockPanel>
+                        <DockPanel Margin="0,0,0,18">
                             <CheckBox x:Name="AllBoardsCheck" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="20,0,0,0"
                                       Checked="AllBoardsCheck_Changed" Unchecked="AllBoardsCheck_Changed" />
                             <StackPanel>
                                 <TextBlock Text="Hotkeys aller Boards aktiv" FontWeight="SemiBold" />
                                 <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,3,0,0"
                                            Text="Jede Taste spielt immer ihren Sound, egal welches Board offen ist. Aus: Nur das offene Board reagiert, dieselbe Taste kann pro Board etwas anderes spielen. Stopp und Stimmeffekte gelten immer." />
+                            </StackPanel>
+                        </DockPanel>
+
+                        <DockPanel>
+                            <CheckBox x:Name="AutostartCheck" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="20,0,0,0"
+                                      Checked="AutostartCheck_Changed" Unchecked="AutostartCheck_Changed" />
+                            <StackPanel>
+                                <TextBlock Text="Mit Windows starten" FontWeight="SemiBold" />
+                                <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,3,0,0"
+                                           Text="Startet Soundboard beim Anmelden minimiert in der Taskleiste, damit die Hotkeys sofort funktionieren." />
                             </StackPanel>
                         </DockPanel>
                     </StackPanel>

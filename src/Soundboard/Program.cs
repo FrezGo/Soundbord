@@ -9,7 +9,9 @@ public static class Program
     {
         // Muss als Erstes laufen: Velopack erledigt hier Installation, Updates und Deinstallation
         // (startet dabei kurz die App mit Sonderargumenten und beendet sie gleich wieder).
-        VelopackApp.Build().Run();
+        VelopackApp.Build()
+            .OnBeforeUninstallFastCallback(_ => Startup.Autostart.Apply(false)) // Autostart-Eintrag beim Deinstallieren entfernen
+            .Run();
 
         var app = new App();
         app.InitializeComponent();
