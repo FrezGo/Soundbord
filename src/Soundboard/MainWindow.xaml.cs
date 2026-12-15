@@ -68,6 +68,8 @@ public partial class MainWindow : Window
     {
         base.OnSourceInitialized(e);
         ApplyBackdrop();
+        if (ThemeManager.Active.Glass && Backdrop.IsSupported && !Backdrop.TransparencyEnabled)
+            SetStatus("Das Fenster bleibt deckend, weil in Windows die Transparenzeffekte aus sind (Einstellungen › Personalisierung › Farben).", StatusKind.Warning);
         _hotkeys = new GlobalHotkeyManager(this);
         RegisterHotkeys();
         StartRemote();

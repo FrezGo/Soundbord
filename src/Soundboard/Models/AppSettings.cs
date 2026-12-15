@@ -57,6 +57,9 @@ public sealed class AppSettings
     /// <summary>Gewähltes Design (siehe Themes/ThemeManager.cs), z. B. "dark" oder "material3". Wirkt nach einem Neustart.</summary>
     public string Theme { get; set; } = "dark";
 
+    /// <summary>Farbpalette für das Design „Material 3 Expressive“ (siehe Themes/Material3Palettes.cs), z. B. "rosa". Wirkt nach einem Neustart.</summary>
+    public string M3Palette { get; set; } = "rosa";
+
     /// <summary>Ansicht der Sounds: Liste (Zeilen) oder Raster (Kacheln).</summary>
     public SoundView SoundView { get; set; } = SoundView.List;
 

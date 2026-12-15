@@ -124,6 +124,12 @@
                                    Text="Ein neues Design wird nach einem Neustart der App übernommen." />
                         <WrapPanel x:Name="ThemePanel" Margin="0,0,-12,-12" />
 
+                        <!-- Nur für „Material 3 Expressive“: Farbpalette wählen -->
+                        <StackPanel x:Name="PalettePanel" Margin="0,18,0,0" Visibility="Collapsed">
+                            <TextBlock Text="Farbpalette" Style="{StaticResource LabelText}" />
+                            <WrapPanel x:Name="PaletteSwatches" Margin="-8,0,0,0" />
+                        </StackPanel>
+
                         <!-- Nur für das Design „Acrylic“: Art des durchscheinenden Hintergrunds und Abdunkeln -->
                         <Grid x:Name="BackdropPanel" Margin="0,18,0,0" Visibility="Collapsed">
                             <Grid.ColumnDefinitions>

@@ -51,10 +51,15 @@
 
         <!-- ========== Kopfzeile ========== -->
         <!-- Leere Stellen der Kopfzeile ziehen das Fenster ebenfalls (Doppelklick: maximieren) -->
-        <DockPanel Grid.Row="0" Margin="0,0,0,20" LastChildFill="True" Background="Transparent"
-                   MouseLeftButtonDown="Header_MouseLeftButtonDown">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="SettingsButton" Style="{StaticResource GhostButton}" Click="Settings_Click" Margin="0,0,6,0"
+        <!-- Titel und Version behalten immer ihren Platz; wird das Fenster zu schmal, rutschen Knöpfe in eine zweite Zeile -->
+        <Grid Grid.Row="0" Margin="0,0,0,20" Background="Transparent"
+              MouseLeftButtonDown="Header_MouseLeftButtonDown">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="16,0,0,-8">
+                <Button x:Name="SettingsButton" Style="{StaticResource GhostButton}" Click="Settings_Click" Margin="0,0,6,8"
                         Width="38" Height="38" Padding="0" ToolTip="Einstellungen: Audiogeräte, Mikrofon, Hotkeys und Design (Strg + ,)">
                     <Grid>
                         <TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"
@@ -64,16 +69,16 @@
                                  HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-5,0" Visibility="Collapsed" />
                     </Grid>
                 </Button>
-                <Button Content="Handy" Click="Remote_Click" Margin="0,0,8,0"
+                <Button Content="Handy" Click="Remote_Click" Margin="0,0,8,8"
                         ToolTip="Sounds vom Handy aus auslösen (im selben WLAN)" />
-                <Button Content="Alles stoppen" Click="StopAll_Click" Margin="0,0,8,0" />
-                <Button Content="Online suchen" Click="OnlineSearch_Click" Margin="0,0,8,0"
+                <Button Content="Alles stoppen" Click="StopAll_Click" Margin="0,0,8,8" />
+                <Button Content="Online suchen" Click="OnlineSearch_Click" Margin="0,0,8,8"
                         ToolTip="Kostenlose Sounds auf Freesound.org suchen, vorhören und hinzufügen" />
-                <Button Content="🎲  Zufallsgruppe" Click="AddGroup_Click" Margin="0,0,8,0"
+                <Button Content="🎲  Zufallsgruppe" Click="AddGroup_Click" Margin="0,0,8,8"
                         ToolTip="Ordner wählen: ein Hotkey spielt dann einen zufälligen Sound daraus (oder der Reihe nach). Ordner kannst du auch ins Fenster ziehen." />
-                <Button Content="+  Sounds hinzufügen" Style="{StaticResource PrimaryButton}" Click="AddSounds_Click" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="+  Sounds hinzufügen" Style="{StaticResource PrimaryButton}" Click="AddSounds_Click" Margin="0,0,0,8" />
+            </WrapPanel>
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="Soundboard" Style="{StaticResource AppTitle}" VerticalAlignment="Center" />
                 <Button x:Name="VersionButton" Style="{StaticResource GhostButton}" Click="CheckUpdates_Click"
                         Margin="6,3,0,0" Padding="6,3" FontSize="12" VerticalAlignment="Center"
@@ -82,7 +87,7 @@
                         Margin="6,2,0,0" Padding="10,4" FontSize="12" VerticalAlignment="Center"
                         Visibility="Collapsed" ToolTip="Neue Version herunterladen und neu starten. Deine Sounds und Einstellungen bleiben erhalten." />
             </StackPanel>
-        </DockPanel>
+        </Grid>
 
         <!-- ========== Audio-Karte ========== -->
         <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,24">
@@ -255,8 +260,11 @@
             <Button x:Name="EditButton" DockPanel.Dock="Right" Click="Edit_Click" Padding="10,4" FontSize="12" Margin="10,0,0,0"
                     VerticalAlignment="Center" ToolTip="Bearbeitungsmodus: Namen, Bilder, Hotkeys, Lautstärke ändern, zuschneiden und entfernen">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE70F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,1,7,0" />
-                    <TextBlock x:Name="EditButtonText" Text="Bearbeiten" VerticalAlignment="Center" />
+                    <!-- Textfarbe vom Knopf übernehmen (sonst greift der globale TextBlock-Stil, z. B. heller Text auf heller Taste bei „Fertig“) -->
+                    <TextBlock Text="&#xE70F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,1,7,0"
+                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    <TextBlock x:Name="EditButtonText" Text="Bearbeiten" VerticalAlignment="Center"
+                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                 </StackPanel>
             </Button>
             <TextBlock x:Name="CountText" DockPanel.Dock="Right" Foreground="{StaticResource SubtleBrush}" FontSize="12" VerticalAlignment="Center" />
