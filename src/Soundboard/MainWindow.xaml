@@ -444,13 +444,17 @@
                                             <BlurEffect Radius="0" KernelType="Gaussian" RenderingBias="Performance" />
                                         </Border.Effect>
                                         <Grid>
-                                            <!-- Ohne Bild: Farbverlauf mit Anfangsbuchstabe -->
+                                            <!-- Ohne Bild: Farbverlauf mit Anfangsbuchstabe.
+                                                 Groß gesetzt und von der Viewbox verkleinert, im Modus „Ideal“: Mit dem
+                                                 fensterweiten „Display“ würde die Schrift in Kleingröße gerastert und dann
+                                                 hochskaliert, das sah verwaschen und pixelig aus. -->
                                             <Border Background="{Binding Name, Converter={StaticResource NameGradient}}">
                                                 <Viewbox Margin="28,22,28,40">
-                                                    <TextBlock Text="{Binding Initial}" FontWeight="SemiBold" Opacity="0.22" />
+                                                    <TextBlock Text="{Binding Initial}" FontWeight="SemiBold" Opacity="0.22" FontSize="240"
+                                                               TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale" />
                                                 </Viewbox>
                                             </Border>
-                                            <Border x:Name="ArtImage" Visibility="Collapsed">
+                                            <Border x:Name="ArtImage" Visibility="Collapsed" RenderOptions.BitmapScalingMode="HighQuality">
                                                 <Border.Background>
                                                     <ImageBrush ImageSource="{Binding ImagePath, Converter={StaticResource ImagePath}}" Stretch="UniformToFill" />
                                                 </Border.Background>

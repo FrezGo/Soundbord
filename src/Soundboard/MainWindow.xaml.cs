@@ -58,6 +58,8 @@ public partial class MainWindow : Window
 
         _loading = false;
         ApplyAudio();
+        Startup.Autostart.Apply(_settings.StartWithWindows); // Eintrag aktuell halten (z. B. neuer Pfad)
+        if (Startup.Autostart.LaunchedAtLogin) WindowState = WindowState.Minimized; // beim Anmelden nur in der Taskleiste
         Loaded += (_, _) => FadeIn();
         InitUpdates();
     }
@@ -634,6 +636,16 @@ public partial class MainWindow : Window
     {
         _settings.ToggleToStop = on;
         ScheduleSave();
+    }
+
+    internal void SetStartWithWindows(bool on)
+    {
+        _settings.StartWithWindows = on;
+        ScheduleSave();
+        if (!Startup.Autostart.Apply(on, reenable: on))
+            SetStatus("Autostart konnte nicht geändert werden (kein Zugriff auf die Registry).", StatusKind.Warning);
+        else
+            SetStatus(on ? "Soundboard startet jetzt mit Windows." : "Soundboard startet nicht mehr mit Windows.", StatusKind.Ok);
     }
 
     internal void SetHotkeysAllBoards(bool on)

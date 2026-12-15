@@ -34,6 +34,7 @@ public partial class SettingsWindow : Window
         MicSlider.Value = settings.MicVolume;
         ToggleCheck.IsChecked = settings.ToggleToStop;
         AllBoardsCheck.IsChecked = settings.HotkeysAllBoards;
+        AutostartCheck.IsChecked = settings.StartWithWindows;
         BackdropCombo.SelectedIndex = settings.WindowBackdrop == Models.WindowBackdrop.Mica ? 1 : 0;
         TintSlider.Value = Math.Clamp(settings.BackdropTint, 0.2, 0.95);
         BackdropHint.Visibility = Backdrop.IsSupported ? Visibility.Collapsed : Visibility.Visible;
@@ -100,6 +101,11 @@ public partial class SettingsWindow : Window
     private void ToggleCheck_Changed(object sender, RoutedEventArgs e)
     {
         if (!_loading) _main.SetToggleToStop(ToggleCheck.IsChecked == true);
+    }
+
+    private void AutostartCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_loading) _main.SetStartWithWindows(AutostartCheck.IsChecked == true);
     }
 
     private void AllBoardsCheck_Changed(object sender, RoutedEventArgs e)
