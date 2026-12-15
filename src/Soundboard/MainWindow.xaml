@@ -247,8 +247,7 @@
         <!-- ========== Sounds: Überschrift ========== -->
         <DockPanel Grid.Row="4" Margin="4,0,4,10">
             <!-- Umschalter Liste / Raster -->
-            <Border DockPanel.Dock="Right" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}"
-                    BorderThickness="1" CornerRadius="{StaticResource SegmentRadius}" Padding="2" Margin="14,0,0,0" VerticalAlignment="Center">
+            <Border DockPanel.Dock="Right" Style="{StaticResource SegmentGroup}" Margin="14,0,0,0" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
                     <Button x:Name="ListViewButton" Content="☰  Liste" Click="ListView_Click" Padding="10,4" FontSize="12"
                             ToolTip="Listenansicht: Name, Hotkey und Lautstärke pro Zeile" />
@@ -257,15 +256,12 @@
                 </StackPanel>
             </Border>
             <!-- Bearbeitungsmodus: erst einschalten, dann lassen sich Namen, Bilder, Hotkeys usw. ändern (nur in der Liste) -->
-            <Button x:Name="EditButton" DockPanel.Dock="Right" Click="Edit_Click" Padding="10,4" FontSize="12" Margin="10,0,0,0"
-                    VerticalAlignment="Center" ToolTip="Bearbeitungsmodus: Namen, Bilder, Hotkeys, Lautstärke ändern, zuschneiden und entfernen">
-                <StackPanel Orientation="Horizontal">
-                    <!-- Textfarbe vom Knopf übernehmen (sonst greift der globale TextBlock-Stil, z. B. heller Text auf heller Taste bei „Fertig“) -->
-                    <TextBlock Text="&#xE70F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,1,7,0"
-                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                    <TextBlock x:Name="EditButtonText" Text="Bearbeiten" VerticalAlignment="Center"
-                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                </StackPanel>
+            <Button x:Name="EditButton" DockPanel.Dock="Right" Click="Edit_Click" Width="36" Height="36" Padding="0" Margin="10,0,0,0"
+                    VerticalAlignment="Center" ToolTip="Bearbeiten: Namen, Bilder, Hotkeys, Lautstärke ändern, zuschneiden und entfernen">
+                <!-- Nur der Stift; Textfarbe vom Knopf übernehmen (sonst greift der globale TextBlock-Stil) -->
+                <TextBlock Text="&#xE70F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
             </Button>
             <TextBlock x:Name="CountText" DockPanel.Dock="Right" Foreground="{StaticResource SubtleBrush}" FontSize="12" VerticalAlignment="Center" />
             <TextBlock Text="Sounds" Style="{StaticResource SectionTitle}" />

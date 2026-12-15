@@ -206,6 +206,27 @@
         <Setter Property="Tag" Value="6" />
     </Style>
 
+    <!-- Liste/Raster: Position in der Gruppe (Material 3 rundet nur die Außenecken) und Rahmen der Gruppe -->
+    <Style x:Key="SegmentButtonFirst" TargetType="Button" BasedOn="{StaticResource SegmentButton}" />
+    <Style x:Key="SegmentButtonLast" TargetType="Button" BasedOn="{StaticResource SegmentButton}" />
+    <Style x:Key="SegmentGroup" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource CardBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource SegmentRadius}" />
+        <Setter Property="Padding" Value="2" />
+    </Style>
+
+    <!-- Board-Reiter: offenes Board hervorgehoben -->
+    <Style x:Key="BoardTabButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Padding" Value="14,6" />
+        <Setter Property="Margin" Value="0,0,6,6" />
+    </Style>
+    <Style x:Key="BoardTabActiveButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+        <Setter Property="Padding" Value="14,6" />
+        <Setter Property="Margin" Value="0,0,6,6" />
+    </Style>
+
     <!-- Titelleisten-Knöpfe (Minimieren/Maximieren/Schließen), Symbole aus Segoe Fluent Icons / MDL2 -->
     <Style x:Key="CaptionButton" TargetType="Button">
         <Setter Property="Width" Value="46" />

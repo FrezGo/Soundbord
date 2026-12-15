@@ -54,7 +54,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Ein Knopf pro Board; das offene ist weiß. Doppelklick benennt um.</summary>
+    /// <summary>Ein Reiter pro Board; das offene ist hervorgehoben. Doppelklick benennt um (im Bearbeitungsmodus).</summary>
     private void BuildBoardTabs()
     {
         BoardTabs.Children.Clear();
@@ -64,13 +64,12 @@ public partial class MainWindow
             var button = new Button
             {
                 Content = board.Name,
-                Padding = new Thickness(14, 6, 14, 6),
-                Margin = new Thickness(0, 0, 6, 6),
+                // Aussehen kommt vom Design (Material 3: Reiter mit Indikator, sonst Knopf)
+                Style = (Style)FindResource(on ? "BoardTabActiveButton" : "BoardTabButton"),
                 ToolTip = (board.Sounds.Count == 1 ? "1 Sound" : $"{board.Sounds.Count} Sounds")
                           + (board.Groups.Count > 0 ? $", {board.Groups.Count} Gruppe(n)" : "")
                           + (IsEditing ? "\nDoppelklick: umbenennen" : ""),
             };
-            if (on) button.Style = (Style)FindResource("PrimaryButton");
             var current = board;
             button.Click += (_, _) => { if (current != _board) SwitchBoard(current); };
             button.MouseDoubleClick += (_, e) => { if (!IsEditing) return; e.Handled = true; RenameBoard(current); };

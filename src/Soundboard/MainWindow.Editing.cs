@@ -31,7 +31,9 @@ public partial class MainWindow
         bool on = IsEditing;
         // Nie Style = null setzen (sonst heller Windows-Standard); aus = normaler dunkler Button, an = weiß.
         EditButton.Style = (Style)(on ? FindResource("PrimaryButton") : FindResource(typeof(System.Windows.Controls.Button)));
-        EditButtonText.Text = on ? "Fertig" : "Bearbeiten";
+        EditButton.ToolTip = on
+            ? "Fertig: Bearbeitungsmodus beenden"
+            : "Bearbeiten: Namen, Bilder, Hotkeys, Lautstärke ändern, zuschneiden und entfernen";
         RenameBoardButton.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         DeleteBoardButton.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         if (!on) Keyboard.ClearFocus(); // offene Namensfelder abschließen
