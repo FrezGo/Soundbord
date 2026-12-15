@@ -189,5 +189,78 @@ public static class Backdrop
 
         LastDiagnostics = log.ToString();
         window.Background = glass ? TintBrush() : (Brush)window.FindResource("BgBrush");
+        if (glass) Guard(window);
+    }
+
+    // ---------- Schutz gegen Tools, die das Backdrop überschreiben ----------
+    // Programme wie „Mica For Everyone“ setzen mit einer globalen Regel beim Erscheinen eines Fensters eigene
+    // DWM-Werte und machen es so schwarz. Darum wird die DWM-Seite nach dem ersten Zeichnen (mehrmals, weil solche
+    // Tools verzögert eingreifen) und bei jeder Aktivierung erneut gesetzt.
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Window, object> Guarded = new();
+
+    private static void Guard(Window window)
+    {
+        if (Guarded.TryGetValue(window, out _)) return; // nur einmal pro Fenster
+        Guarded.Add(window, new object());
+
+        window.ContentRendered += (_, _) =>
+        {
+            foreach (var ms in new[] { 250, 1000, 3000 })
+                ReapplyLater(window, ms);
+        };
+        window.Activated += (_, _) =>
+        {
+            Reapply(window);
+            ReapplyLater(window, 250);
+        };
+    }
+
+    private static void ReapplyLater(Window window, int milliseconds)
+    {
+        var timer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, window.Dispatcher)
+        {
+            Interval = TimeSpan.FromMilliseconds(milliseconds),
+        };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            Reapply(window);
+        };
+        timer.Start();
+    }
+
+    /// <summary>Setzt nur die DWM-Werte erneut (ohne WPF-Hintergrund und Diagnose), solange Glas aktiv ist.</summary>
+    private static void Reapply(Window window)
+    {
+        if (!IsGlass) return;
+        var hwnd = new WindowInteropHelper(window).Handle;
+        if (hwnd == IntPtr.Zero) return;
+        try
+        {
+            DarkTitleBar.Apply(window, captionColor: false);
+            var margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+            DwmExtendFrameIntoClientArea(hwnd, ref margins);
+
+            if (HasSystemBackdrop)
+            {
+                int type = Kind == WindowBackdrop.Mica ? DWMSBT_MAINWINDOW : DWMSBT_TRANSIENTWINDOW;
+                if (DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref type, sizeof(int)) != 0)
+                    SetAccent(hwnd, ACCENT_ENABLE_ACRYLICBLURBEHIND);
+            }
+            else if (IsWindows11 && Kind == WindowBackdrop.Mica)
+            {
+                int on = 1;
+                DwmSetWindowAttribute(hwnd, DWMWA_MICA_EFFECT, ref on, sizeof(int));
+            }
+            else if (IsSupported)
+            {
+                SetAccent(hwnd, IsWindows11 ? ACCENT_ENABLE_ACRYLICBLURBEHIND : ACCENT_ENABLE_BLURBEHIND);
+            }
+        }
+        catch
+        {
+            // Nur eine Absicherung; schlägt sie fehl, bleibt es beim ersten Anwenden.
+        }
     }
 }
