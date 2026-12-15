@@ -140,6 +140,7 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="Fensterhintergrund" Style="{StaticResource LabelText}" />
@@ -160,6 +161,10 @@
                             <TextBlock x:Name="BackdropHint" Grid.Row="1" Grid.ColumnSpan="3" Margin="0,10,0,0" TextWrapping="Wrap"
                                        Foreground="{StaticResource MutedBrush}" Visibility="Collapsed"
                                        Text="Durchscheinende Fenster gibt es erst ab Windows 11 (Version 22H2). Auf diesem PC sieht Acrylic aus wie Classic." />
+                            <!-- Fehlersuche: was Windows beim Einschalten des Hintergrunds geantwortet hat (markier- und kopierbar) -->
+                            <TextBox x:Name="BackdropDiagnostics" Grid.Row="2" Grid.ColumnSpan="3" Margin="0,10,0,0" IsReadOnly="True"
+                                     TextWrapping="Wrap" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                     ToolTip="Technische Angaben zum durchscheinenden Hintergrund. Hilft bei der Fehlersuche, falls das Fenster nicht durchscheint." />
                         </Grid>
 
                         <!-- Erscheint, sobald ein anderes Design gewählt ist als das, mit dem die App gerade läuft -->

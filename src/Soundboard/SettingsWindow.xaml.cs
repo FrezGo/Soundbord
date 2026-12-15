@@ -38,6 +38,7 @@ public partial class SettingsWindow : Window
         BackdropCombo.SelectedIndex = settings.WindowBackdrop == Models.WindowBackdrop.Mica ? 1 : 0;
         TintSlider.Value = Math.Clamp(settings.BackdropTint, 0.2, 0.95);
         BackdropCombo.IsEnabled = Backdrop.IsSupported;
+        BackdropDiagnostics.Text = "Hauptfenster: " + (Backdrop.LastDiagnostics.Length > 0 ? Backdrop.LastDiagnostics : "–");
         if (!Backdrop.IsSupported)
             BackdropHint.Text = "Durchscheinende Fenster gibt es erst ab Windows 10 (Version 1803). Auf diesem PC sieht Acrylic aus wie Classic.";
         else if (!Backdrop.TransparencyEnabled)

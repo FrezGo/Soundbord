@@ -14,15 +14,16 @@ namespace Soundboard.Themes;
 /// </summary>
 public static class Backdrop
 {
-    private const int DWMWA_CAPTION_COLOR = 35;
     private const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
     private const int DWMSBT_NONE = 1;
     private const int DWMSBT_MAINWINDOW = 2;      // Mica
     private const int DWMSBT_TRANSIENTWINDOW = 3; // Acrylic
-    private const int DWMWA_COLOR_DEFAULT = unchecked((int)0xFFFFFFFF);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Margins { public int Left, Right, Top, Bottom; }
+
+    /// <summary>Was beim letzten Anwenden passiert ist (für die Fehlersuche, steht im Einstellungsfenster).</summary>
+    public static string LastDiagnostics { get; private set; } = "";
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref Margins margins);
@@ -124,11 +125,18 @@ public static class Backdrop
     /// </summary>
     public static void Apply(Window window, bool extendFrame = true)
     {
-        DarkTitleBar.Apply(window); // dunkler Modus: Acrylic/Mica werden dann dunkel getönt
+        bool glass = IsGlass;
+        // Dunkler Modus: Acrylic/Mica werden dann dunkel getönt. Bei Glas keine feste Titelleistenfarbe setzen, die
+        // überdeckt sonst den ganzen ausgedehnten Rahmen (Fenster wird schwarz).
+        DarkTitleBar.Apply(window, captionColor: !glass);
 
         var hwnd = new WindowInteropHelper(window).Handle;
         if (hwnd == IntPtr.Zero) return;
-        bool glass = IsGlass;
+        var log = new System.Text.StringBuilder();
+        log.Append($"Windows-Build {Environment.OSVersion.Version.Build}");
+        log.Append($" · Transparenzeffekte {(TransparencyEnabled ? "an" : "aus")}");
+        log.Append($" · Grafik-Stufe {System.Windows.Media.RenderCapability.Tier >> 16}");
+        log.Append($" · Art {(glass ? Kind.ToString() : "deckend")}");
 
         try
         {
@@ -141,41 +149,45 @@ public static class Backdrop
             if (extendFrame || glass)
             {
                 var margins = glass ? new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 } : new Margins();
-                DwmExtendFrameIntoClientArea(hwnd, ref margins);
+                int hr = DwmExtendFrameIntoClientArea(hwnd, ref margins);
+                log.Append($" · Rahmen 0x{hr:X8}");
             }
 
             if (HasSystemBackdrop)
             {
                 // Windows 11 22H2+: offizieller Weg
                 int type = !glass ? DWMSBT_NONE : Kind == WindowBackdrop.Mica ? DWMSBT_MAINWINDOW : DWMSBT_TRANSIENTWINDOW;
-                if (DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref type, sizeof(int)) != 0 && glass)
+                int hr = DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref type, sizeof(int));
+                log.Append($" · Backdrop {type} 0x{hr:X8}");
+                if (hr != 0 && glass)
+                {
                     SetAccent(hwnd, ACCENT_ENABLE_ACRYLICBLURBEHIND); // abgelehnt: auf die Akzent-Richtlinie ausweichen
+                    log.Append(" · Akzent");
+                }
             }
             else if (IsWindows11 && Kind == WindowBackdrop.Mica)
             {
                 // Windows 11 21H2: Mica über das alte Attribut
                 int on = glass ? 1 : 0;
-                DwmSetWindowAttribute(hwnd, DWMWA_MICA_EFFECT, ref on, sizeof(int));
+                int hr = DwmSetWindowAttribute(hwnd, DWMWA_MICA_EFFECT, ref on, sizeof(int));
+                log.Append($" · Mica alt 0x{hr:X8}");
             }
             else if (IsSupported)
             {
                 // Windows 10 / Windows 11 21H2 (Acrylic): Akzent-Richtlinie. Unter Windows 10 nur einfache Unschärfe,
                 // weil Acrylic dort beim Verschieben des Fensters stark ruckelt.
                 SetAccent(hwnd, !glass ? ACCENT_DISABLED : IsWindows11 ? ACCENT_ENABLE_ACRYLICBLURBEHIND : ACCENT_ENABLE_BLURBEHIND);
+                log.Append(" · Akzent");
             }
 
-            // DarkTitleBar färbt die Titelleiste deckend ein; bei Glas soll sie mit durchscheinen.
-            if (glass)
-            {
-                int color = DWMWA_COLOR_DEFAULT;
-                DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, ref color, sizeof(int));
-            }
         }
-        catch
+        catch (Exception ex)
         {
             glass = false; // ältere Windows-Versionen: einfach deckend
+            log.Append($" · Fehler: {ex.Message}");
         }
 
+        LastDiagnostics = log.ToString();
         window.Background = glass ? TintBrush() : (Brush)window.FindResource("BgBrush");
     }
 }

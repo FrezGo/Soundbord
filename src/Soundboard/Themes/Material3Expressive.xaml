@@ -232,16 +232,140 @@
         <Setter Property="Padding" Value="10,8" />
     </Style>
 
-    <!-- Verbundene Knopfgruppe (Liste/Raster): aktiv = sekundärer Container -->
+    <!-- ===================== Verbundene Knopfgruppe (Liste/Raster) =====================
+         Material 3 Expressive „connected button group“: einzelne Knöpfe mit 2 px Abstand, außen voll rund, innen
+         kleine Ecken. Der gewählte Knopf ist gefüllt und federt zur vollen Pille. -->
     <Style x:Key="SegmentActiveButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Background" Value="{DynamicResource TonalBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource OnTonalBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
         <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Padding" Value="16,0" />
     </Style>
 
     <Style x:Key="SegmentButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="Tag" Value="8" />
+    </Style>
+
+    <!-- Nicht gewählt, links: außen (links) voll rund, innen 8 -->
+    <Style x:Key="SegmentButtonFirst" TargetType="Button" BasedOn="{StaticResource SegmentButton}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="Bd" CornerRadius="18,8,8,18" Background="{TemplateBinding Background}" />
+                        <Border x:Name="Overlay" CornerRadius="18,8,8,18" Background="{TemplateBinding Foreground}" Opacity="0" />
+                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <ContentPresenter.Resources>
+                                <Style TargetType="TextBlock" />
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Overlay" Property="Opacity" Value="0.08" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Overlay" Property="Opacity" Value="0.14" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Nicht gewählt, rechts: außen (rechts) voll rund, innen 8 -->
+    <Style x:Key="SegmentButtonLast" TargetType="Button" BasedOn="{StaticResource SegmentButton}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="Bd" CornerRadius="8,18,18,8" Background="{TemplateBinding Background}" />
+                        <Border x:Name="Overlay" CornerRadius="8,18,18,8" Background="{TemplateBinding Foreground}" Opacity="0" />
+                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <ContentPresenter.Resources>
+                                <Style TargetType="TextBlock" />
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Overlay" Property="Opacity" Value="0.08" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Overlay" Property="Opacity" Value="0.14" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Die Gruppe selbst hat bei Material 3 keinen eigenen Rahmen -->
+    <Style x:Key="SegmentGroup" TargetType="Border">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+
+    <!-- ===================== Board-Reiter =====================
+         Material 3 „Primary tabs“: nur Text, das offene Board in Akzentfarbe mit abgerundetem Indikator darunter,
+         der beim Wechsel federnd aufgeht. -->
+    <Style x:Key="BoardTabButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Padding" Value="16,10,16,11" />
+        <Setter Property="Margin" Value="0,0,2,4" />
+        <Setter Property="FontSize" Value="13.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyFocusRing}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Overlay" CornerRadius="12,12,0,0" Background="{TemplateBinding Foreground}" Opacity="0" />
+                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True">
+                            <ContentPresenter.Resources>
+                                <Style TargetType="TextBlock" />
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
+                        <Border x:Name="Indicator" Height="3" Margin="12,0" VerticalAlignment="Bottom" CornerRadius="3,3,0,0"
+                                Background="{TemplateBinding BorderBrush}" RenderTransformOrigin="0.5,1">
+                            <Border.RenderTransform>
+                                <ScaleTransform ScaleX="1" />
+                            </Border.RenderTransform>
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <EventTrigger RoutedEvent="Loaded">
+                            <BeginStoryboard>
+                                <Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="Indicator" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                     From="0.2" To="1" Duration="0:0:0.45" EasingFunction="{StaticResource Spring}" />
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </EventTrigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Overlay" Property="Opacity" Value="0.08" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Overlay" Property="Opacity" Value="0.14" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="BoardTabActiveButton" TargetType="Button" BasedOn="{StaticResource BoardTabButton}">
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
     </Style>
 
     <!-- Titelleisten-Knöpfe (Minimieren/Maximieren/Schließen) -->

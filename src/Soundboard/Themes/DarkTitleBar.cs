@@ -30,7 +30,9 @@ public static class DarkTitleBar
         catch { }
     }
 
-    public static void Apply(Window window)
+    /// <param name="captionColor">false bei durchscheinenden Fenstern: Eine feste Titelleistenfarbe malt Windows sonst über den
+    /// ganzen (ausgedehnten) Rahmen, und das Fenster wird schwarz statt durchscheinend.</param>
+    public static void Apply(Window window, bool captionColor = true)
     {
         try
         {
@@ -39,6 +41,8 @@ public static class DarkTitleBar
             int on = 1;
             if (DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref on, sizeof(int)) != 0)
                 DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE_OLD, ref on, sizeof(int));
+
+            if (!captionColor) return;
 
             // Windows 11: Titelleiste exakt in der Hintergrundfarbe des Designs (Format 0x00BBGGRR).
             var bg = ThemeManager.BackgroundColor;
