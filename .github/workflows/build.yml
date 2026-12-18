@@ -4,14 +4,21 @@ on:
   push:
     branches: ['**']
   pull_request:
-  # Neue Version: auf GitHub "Draft a new release" mit Tag wie v0.3.1 veröffentlichen.
-  # Dann baut dieser Workflow die Update-Pakete und hängt sie automatisch an das Release.
+  # Automatisches Release: Steigt beim Merge nach main die <Version> in
+  # src/Soundboard/Soundboard.csproj und gibt es noch kein Release vX.Y.Z,
+  # legt dieser Workflow Tag + Release an und hängt die Update-Pakete an.
+  # Manuell geht weiterhin: auf GitHub "Draft a new release" mit Tag wie v0.3.1.
   release:
     types: [published]
   workflow_dispatch:
 
 permissions:
   contents: write
+
+# Zwei Merges kurz hintereinander sollen nicht gleichzeitig dasselbe Release anlegen.
+concurrency:
+  group: build-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
 
 env:
   # Muss zur Velopack-Paketversion in src/Soundboard/Soundboard.csproj passen.
@@ -42,6 +49,26 @@ jobs:
           }
           "version=$v" >> $env:GITHUB_OUTPUT
 
+      # Nur bei Push auf main: Release anlegen, wenn es für diese Version noch keins gibt.
+      - name: Automatisches Release nötig?
+        id: auto
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "v${{ steps.version.outputs.version }}"
+          gh api "repos/${{ github.repository }}/git/ref/tags/$tag" --silent 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Tag $tag gibt es schon, kein neues Release."
+            "release=false" >> $env:GITHUB_OUTPUT
+          } else {
+            Write-Host "Neue Version $tag, Release wird angelegt."
+            "release=true" >> $env:GITHUB_OUTPUT
+            "tag=$tag" >> $env:GITHUB_OUTPUT
+          }
+          exit 0
+
       - name: Publish (self-contained)
         run: dotnet publish src/Soundboard/Soundboard.csproj -c Release -r win-x64 --self-contained true -p:Version=${{ steps.version.outputs.version }} -o publish
 
@@ -50,7 +77,7 @@ jobs:
 
       # Holt das letzte Release, damit vpk ein kleines Delta-Paket (nur Änderungen) bauen kann.
       - name: Vorherige Version holen
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || steps.auto.outputs.release == 'true'
         continue-on-error: true
         run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} --outputDir Releases
 
@@ -69,3 +96,9 @@ jobs:
       - name: Update-Pakete ans Release hängen
         if: github.event_name == 'release'
         run: vpk upload github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} --tag ${{ github.event.release.tag_name }} --merge --outputDir Releases
+
+      # Mit GITHUB_TOKEN angelegte Releases starten keinen weiteren Workflow,
+      # deshalb wird hier im selben Lauf veröffentlicht.
+      - name: Release anlegen und Pakete hochladen
+        if: steps.auto.outputs.release == 'true'
+        run: vpk upload github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} --tag ${{ steps.auto.outputs.tag }} --releaseName ${{ steps.auto.outputs.tag }} --targetCommitish ${{ github.sha }} --publish --merge --outputDir Releases
