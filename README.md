@@ -76,6 +76,10 @@ Du installierst nur einmal. Danach prüft das Soundboard beim Start selbst, ob e
 
 ### Neue Version veröffentlichen
 
+**Automatisch:** Wird ein Pull Request nach `main` gemergt und ist dabei die `<Version>` in `src/Soundboard/Soundboard.csproj` gestiegen (z.B. `0.7.2` → `0.7.3`), legt der Workflow selbst Tag und Release `vX.Y.Z` an und hängt Setup und Update-Pakete an. Gibt es das Release für die Version schon, passiert nichts.
+
+**Von Hand** (z.B. wenn die Version nicht im Code erhöht wurde):
+
 1. Auf GitHub → „Releases“ → **„Draft a new release“**.
 2. Bei „Choose a tag“ einen neuen Tag eintippen, z.B. `v0.3.1` (immer höher als der letzte, Format `vX.Y.Z`), Ziel `main`.
 3. Titel und Beschreibung nach Wunsch, dann **„Publish release“**.
