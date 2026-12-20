@@ -23,9 +23,6 @@
                 YouTube durchsuchen oder einen Link einfügen, reinhören und mit einem Klick als Sound übernehmen.
             </TextBlock>
         </StackPanel>
-                </DockPanel>
-            </StackPanel>
-        </Border>
 
         <!-- Suche -->
         <DockPanel x:Name="SearchPanel" Grid.Row="2" Margin="0,0,0,12">
