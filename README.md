@@ -39,13 +39,14 @@ Klick im Bearbeitungsmodus in der Liste auf **✂**. Im Fenster ziehst du die be
 
 Hotkeys, die beim Empfänger schon belegt sind, werden beim Import weggelassen, seine eigenen Tasten gehen vor. Löscht man ein importiertes Board, werden auch dessen Dateien gelöscht.
 
-## Sounds online suchen
+## Sounds von YouTube
 
-Über **„Online suchen“** findest du kostenlose Sounds auf [Freesound.org](https://freesound.org), hörst sie mit ▶ vor (nur auf deinen Kopfhörern, Discord hört nichts) und übernimmst sie mit **„Hinzufügen“**.
+Über **„YouTube“** suchst du direkt im Soundboard auf YouTube oder fügst einen Link ein (Video, Short oder Playlist). Mit ▶ hörst du rein (nur auf deinen Kopfhörern, Discord hört nichts), **„Hinzufügen“** übernimmt die Tonspur als Sound. Clips über 15 Sekunden öffnen danach gleich den ✂-Editor zum Zuschneiden.
 
-- Einmalig nötig: ein kostenloser Freesound-Schlüssel. Im Suchfenster auf „Schlüssel holen“ klicken, bei Freesound anmelden, Namen und Beschreibung eintragen und den angezeigten „Client secret/Api key“ einfügen. Er wird nur lokal in `settings.json` gespeichert.
-- Es werden nur Sounds bis 30 Sekunden angezeigt. Übernommen wird die MP3-Vorschau von Freesound (ca. 128 kbit/s), die Dateien liegen in `%AppData%\Soundboard\Online-Sounds`.
-- Jeder Sound zeigt seine Lizenz: **CC0** = frei nutzbar, **CC BY** = Urheber nennen, **NC** = nicht kommerziell. Urheber, Lizenz und Link landen automatisch in `Online-Sounds\Quellen und Lizenzen.txt`.
+- Dahinter steckt [yt-dlp](https://github.com/yt-dlp/yt-dlp). Beim ersten Öffnen lädt die App es nach `%LocalAppData%\Soundboard\tools` und prüft danach einmal am Tag auf Updates, weil YouTube öfter etwas ändert.
+- Zum Herunterladen braucht yt-dlp die JavaScript-Laufzeit [Deno](https://deno.com). Ist sie nicht installiert, lädt die App sie einmalig in denselben Ordner (ca. 45 MB).
+- Übernommen wird die M4A-Tonspur (AAC, kein ffmpeg nötig). Die Dateien liegen in `%AppData%\Soundboard\YouTube-Sounds`, Titel und Link stehen in `Quellen.txt`. Videos über 20 Minuten werden nicht übernommen.
+- Herunterladen verstößt gegen die Nutzungsbedingungen von YouTube. Nutze es nur privat und achte auf Urheberrechte.
 
 ## Handy als Fernbedienung
 
