@@ -282,16 +282,23 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog(this) == true) AddFiles(dialog.FileNames);
     }
 
-    private void OnlineSearch_Click(object sender, RoutedEventArgs e) =>
-        new OnlineSearchWindow(this, _settings, ScheduleSave, AddOnlineSound).ShowDialog();
+    private void YouTube_Click(object sender, RoutedEventArgs e) =>
+        new YouTubeWindow(this, _settings, AddYouTubeSound).ShowDialog();
 
+    /// <param name="trim">Lange Clips gleich im Zuschneide-Editor öffnen.</param>
     /// <returns>true, wenn der Sound neu ist.</returns>
-    private bool AddOnlineSound(string name, string path)
+    private bool AddYouTubeSound(string name, string path, bool trim)
     {
         if (_board.Sounds.Any(s => string.Equals(s.FilePath, path, StringComparison.OrdinalIgnoreCase))) return false;
-        AddItem(new SoundItem { Name = name, FilePath = path, Volume = 1.0 });
-        SetStatus($"„{name}“ aus der Online-Suche hinzugefügt. Klicke auf „Hotkey festlegen…“, um eine Taste zuzuweisen.", StatusKind.Ok);
+        var item = new SoundItem { Name = name, FilePath = path, Volume = 1.0 };
+        AddItem(item);
+        SetStatus($"„{name}“ von YouTube hinzugefügt. Klicke auf „Hotkey festlegen…“, um eine Taste zuzuweisen.", StatusKind.Ok);
         ScheduleSave();
+        if (trim)
+        {
+            var owner = Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? this;
+            if (TrimWindow.Edit(owner, _engine, item)) ScheduleSave();
+        }
         return true;
     }
 
