@@ -24,7 +24,7 @@ public sealed class AudioEngine : IDisposable
     private VolumeSampleProvider? _micVolume;
     private VoiceEffectSampleProvider? _micEffect;
     private VoiceEffect _voiceEffect = VoiceEffect.None;
-    private float _autotuneAmount = 1f;
+    private int _autotuneLevel;
 
     public float MasterVolume { get; set; } = 1f;
 
@@ -48,14 +48,14 @@ public sealed class AudioEngine : IDisposable
         }
     }
 
-    /// <summary>Intensität von Autotune, 0 bis 1. Wirkt sofort.</summary>
-    public float AutotuneAmount
+    /// <summary>Stufe des Autotune-Reglers (Index in AutotuneLevel.All). Wirkt sofort.</summary>
+    public int AutotuneLevelIndex
     {
-        get => _autotuneAmount;
+        get => _autotuneLevel;
         set
         {
-            _autotuneAmount = value;
-            if (_micEffect != null) _micEffect.AutotuneAmount = value;
+            _autotuneLevel = value;
+            if (_micEffect != null) _micEffect.AutotuneLevelIndex = value;
         }
     }
 
@@ -124,7 +124,7 @@ public sealed class AudioEngine : IDisposable
 
         _micEffect = new VoiceEffectSampleProvider(AudioFormats.ToMixFormat(buffered.ToSampleProvider()), _voiceEffect)
         {
-            AutotuneAmount = _autotuneAmount,
+            AutotuneLevelIndex = _autotuneLevel,
         };
         _micVolume = new VolumeSampleProvider(_micEffect) { Volume = volume };
         _cableBus!.SetPermanentInput(_micVolume);

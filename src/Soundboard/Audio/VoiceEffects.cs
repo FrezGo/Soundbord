@@ -46,6 +46,24 @@ public static class VoiceEffects
     };
 }
 
+/// <summary>Eine Stufe des Autotune-Reglers: Die Stimme springt nur noch in Schritten dieser Größe.</summary>
+/// <param name="Semitones">Größe eines Tonsprungs in Halbtönen.</param>
+/// <param name="Exaggeration">So stark wird die eigene Sprachmelodie vergrößert, damit die Sprünge auch beim Reden kommen.</param>
+public sealed record AutotuneLevel(string Name, int Semitones, float Exaggeration, string Hint)
+{
+    public static readonly AutotuneLevel[] All =
+    {
+        new("Halbton", 1, 1f, "klassisches Autotune"),
+        new("Ganzton", 2, 1.6f, "hörbar daneben"),
+        new("Terz", 4, 2.5f, "wie ein Kuckuck"),
+        new("Quarte", 5, 3.2f, "Tatütata"),
+        new("Quinte", 7, 4.5f, "Achterbahn"),
+        new("Oktave", 12, 8f, "komplett übergeschnappt"),
+    };
+
+    public static int Clamp(int index) => Math.Clamp(index, 0, All.Length - 1);
+}
+
 /// <summary>
 /// Wendet den gewählten Stimmeffekt auf das Mikrofon an (48 kHz Stereo float).
 /// Rechnet pro Sample ohne zusätzliche Pufferung, damit kaum Latenz entsteht.
@@ -89,11 +107,11 @@ public sealed class VoiceEffectSampleProvider : ISampleProvider
         set => _requested = (int)value;
     }
 
-    /// <summary>Wie stark Autotune korrigiert: 0 = gar nicht, 1 = ganz auf den Halbton.</summary>
-    public float AutotuneAmount
+    /// <summary>Stufe des Autotune-Reglers (Index in <see cref="AutotuneLevel.All"/>).</summary>
+    public int AutotuneLevelIndex
     {
-        get => _autotune.Amount;
-        set => _autotune.Amount = Math.Clamp(value, 0f, 1f);
+        get => _autotune.Level;
+        set => _autotune.Level = AutotuneLevel.Clamp(value);
     }
 
     public int Read(float[] buffer, int offset, int count)
@@ -368,13 +386,18 @@ public sealed class VoiceEffectSampleProvider : ISampleProvider
     }
 
     /// <summary>
-    /// Autotune: misst laufend die Tonhöhe und zieht sie je nach Intensität auf den nächsten Halbton.
+    /// Autotune: misst laufend die Tonhöhe und zieht sie auf ein Raster aus Tonsprüngen.
+    /// Bei großen Sprüngen wird die Sprachmelodie um die mittlere Stimmlage herum übertrieben (höchstens eine Oktave).
     /// Der Lesekopf läuft minimal schneller oder langsamer als die Aufnahme und springt bei Bedarf
-    /// um genau eine Stimmperiode; dadurch passen die Wellen beim Überblenden zusammen.
-    /// Verzögerung: 10 ms plus höchstens gut eine Periode. Ohne erkennbaren Ton (Rauschen, Zischlaute) läuft das Signal mit normalem Tempo durch.
+    /// um ganze Stimmperioden; dadurch passen die Wellen beim Überblenden zusammen.
+    /// Verzögerung: 10 ms plus ein bis zwei Perioden. Ohne erkennbaren Ton (Rauschen, Zischlaute) läuft das Signal mit normalem Tempo durch.
     /// </summary>
     private sealed class Autotune
     {
+        private const int HoldMeasurements = 8;     // je 5 ms
+        private const int CenterMeasurements = 300;
+        private const float MaxShift = 14f;         // Halbtöne
+
         private readonly float _rate;
         private readonly PitchDetector _detector;
         private readonly DelayLine _line;
@@ -385,13 +408,17 @@ public sealed class VoiceEffectSampleProvider : ISampleProvider
         private float _delay, _oldDelay;
         private int _fadeLeft;
         private float _period;
-        private float _note;
+        private float _note;    // Abstand zum Anker in Halbtönen
         private bool _hasNote;
         private float _ratio, _targetRatio;
-        private volatile float _amount = 1f;
+        private volatile int _level;
+        private int _activeLevel;
+        private float _center;  // mittlere Stimmlage (MIDI-Ton)
+        private float _anchor;  // Mitte des Rasters, ganzer Halbton
+        private int _voicedCount, _unvoicedCount;
 
-        /// <summary>Anteil der Korrektur, 0 bis 1. Darf aus dem UI-Thread geändert werden.</summary>
-        public float Amount { get => _amount; set => _amount = value; }
+        /// <summary>Index in AutotuneLevel.All. Darf aus dem UI-Thread geändert werden.</summary>
+        public int Level { get => _level; set => _level = value; }
 
         public Autotune(float rate)
         {
@@ -412,6 +439,7 @@ public sealed class VoiceEffectSampleProvider : ISampleProvider
             _fadeLeft = 0;
             _period = _rate / 150f;
             _hasNote = false;
+            _voicedCount = _unvoicedCount = 0;
             _ratio = _targetRatio = 1f;
         }
 
@@ -427,8 +455,10 @@ public sealed class VoiceEffectSampleProvider : ISampleProvider
 
             if (_fadeLeft == 0)
             {
-                float jump = _delay < _minDelay ? _period
-                    : _delay > _minDelay + _period * 1.25f ? -_period
+                // Bei großen Tonsprüngen läuft der Lesekopf während des Überblendens weit: dann mehrere Perioden springen.
+                float span = _period * MathF.Max(1f, MathF.Ceiling(_fadeLength * MathF.Abs(step) / _period));
+                float jump = _delay < _minDelay ? span
+                    : _delay > _minDelay + span * 1.25f ? -span
                     : 0f;
                 if (jump != 0f)
                 {
@@ -452,16 +482,41 @@ public sealed class VoiceEffectSampleProvider : ISampleProvider
         {
             if (period <= 0f)
             {
+                // Kurze Aussetzer (bis 40 ms) überbrücken, sonst fällt die Stimme mitten im Ton zurück.
+                if (++_unvoicedCount < HoldMeasurements) return;
                 _hasNote = false;
                 _targetRatio = 1f;
                 return;
             }
+            _unvoicedCount = 0;
             _period = period;
             float pitch = 69f + 12f * MathF.Log2(_rate / period / 440f);
+
+            // Mittlere Stimmlage: anfangs schnell, danach träge (rund 1,5 s) mitführen.
+            if (_voicedCount < CenterMeasurements) _voicedCount++;
+            if (_voicedCount == 1) _center = _anchor = pitch;
+            // Ausreißer (kurz falsch erkannte Oktave) dürfen die Mitte kaum verschieben.
+            _center += Math.Clamp(pitch - _center, -5f, 5f) / _voicedCount;
+            if (_voicedCount == 1 || MathF.Abs(_center - _anchor) > 0.6f) _anchor = MathF.Round(_center);
+
+            int level = _level;
+            if (level != _activeLevel)
+            {
+                _activeLevel = level;
+                _hasNote = false;
+            }
+            var (_, grid, exaggeration, _) = AutotuneLevel.All[level];
+            float wanted = (pitch - _anchor) * exaggeration;
             // Erst etwas hinter der Mitte zwischen zwei Tönen wechseln, sonst flattert die Stimme.
-            if (!_hasNote || MathF.Abs(pitch - _note) > 0.6f) _note = MathF.Round(pitch);
+            if (!_hasNote || MathF.Abs(wanted - _note) > 0.6f * grid)
+            {
+                int steps = (int)MathF.Round(wanted / grid);
+                if (exaggeration > 1f) steps = Math.Clamp(steps, -(12 / grid), 12 / grid);
+                _note = steps * grid;
+            }
             _hasNote = true;
-            _targetRatio = MathF.Pow(2f, _amount * (_note - pitch) / 12f);
+            float shift = Math.Clamp(_anchor + _note - pitch, -MaxShift, MaxShift);
+            _targetRatio = MathF.Pow(2f, shift / 12f);
         }
     }
 
@@ -473,6 +528,7 @@ public sealed class VoiceEffectSampleProvider : ISampleProvider
     {
         private const int Decimation = 4;
         private const float Threshold = 0.2f;    // darunter gilt das Signal als Ton
+        private const float ClearThreshold = 0.05f; // darunter ist das Minimum eindeutig
         private const float MinPower = 0.00001f; // etwa -50 dBFS, darunter Stille
 
         private readonly Biquad _lp1, _lp2;
@@ -544,16 +600,21 @@ public sealed class VoiceEffectSampleProvider : ISampleProvider
                 _diff[lag] = sum > 0 ? d * lag / sum : 1f;
             }
 
+            // Erstes klares Minimum nehmen; gibt es keins, das tiefste. Ein zu lockerer Wert fürs erste
+            // Minimum würde Obertöne für den Grundton halten (eine Oktave zu hoch).
+            int best = 0;
             for (int lag = _minLag; lag <= _maxLag; lag++)
             {
-                if (_diff[lag] >= Threshold) continue;
-                while (lag < _maxLag && _diff[lag + 1] < _diff[lag]) lag++;
-                // Parabel durch die drei Werte um das Minimum: genauer als ein ganzes Sample.
-                float a = _diff[lag - 1], b = _diff[lag], c = _diff[lag + 1];
-                float curve = a - 2 * b + c;
-                return curve > 0 ? lag + Math.Clamp(0.5f * (a - c) / curve, -0.5f, 0.5f) : lag;
+                if (_diff[lag] > _diff[lag - 1] || _diff[lag] > _diff[lag + 1]) continue;
+                if (best == 0 || _diff[lag] < _diff[best]) best = lag;
+                if (_diff[lag] < ClearThreshold) break;
             }
-            return 0;
+            if (best == 0 || _diff[best] >= Threshold) return 0;
+
+            // Parabel durch die drei Werte um das Minimum: genauer als ein ganzes Sample.
+            float left = _diff[best - 1], mid = _diff[best], right = _diff[best + 1];
+            float curve = left - 2 * mid + right;
+            return curve > 0 ? best + Math.Clamp(0.5f * (left - right) / curve, -0.5f, 0.5f) : best;
         }
     }
 
