@@ -50,6 +50,8 @@ public partial class MainWindow : Window
         Backdrop.Kind = ThemeManager.Active.Glass ? _settings.WindowBackdrop : WindowBackdrop.Solid;
         Backdrop.Tint = Math.Clamp(_settings.BackdropTint, 0.2, 0.95);
         _engine.VoiceEffect = _settings.VoiceEffect;
+        _engine.AutotuneAmount = (float)Math.Clamp(_settings.AutotuneAmount, 0, 1);
+        AutotuneSlider.Value = _engine.AutotuneAmount;
         BuildEffectButtons();
         SetupDevicesOnFirstRun();
         UpdateStopHotkeyButton();
@@ -576,6 +578,13 @@ public partial class MainWindow : Window
     private void ToggleVoiceEffect(VoiceEffect effect) =>
         SetVoiceEffect(_engine.VoiceEffect == effect ? VoiceEffect.None : effect);
 
+    private void AutotuneSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        _engine.AutotuneAmount = (float)e.NewValue;
+        _settings.AutotuneAmount = e.NewValue;
+        if (!_loading) ScheduleSave();
+    }
+
     private void SetEffectHotkey(VoiceEffect effect)
     {
         if (!CaptureHotkey("Stimmeffekt „" + VoiceEffects.DisplayName(effect) + "“", out var hotkey)) return;
@@ -601,6 +610,7 @@ public partial class MainWindow : Window
         var subtle = (Brush)FindResource("SubtleBrush");
 
         EffectsInfo.Text = active == VoiceEffect.None ? "aus" : VoiceEffects.DisplayName(active);
+        AutotunePanel.Visibility = active == VoiceEffect.Autotune ? Visibility.Visible : Visibility.Collapsed;
         EffectPanel.Children.Clear();
         foreach (var effect in VoiceEffects.All)
         {

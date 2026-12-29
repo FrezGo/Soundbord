@@ -137,6 +137,14 @@
                         <TextBlock Text="Live auf deinem Mikrofon" Style="{StaticResource LabelText}" Margin="0" />
                     </DockPanel>
                     <WrapPanel x:Name="EffectPanel" Margin="0,0,-8,-8" />
+                    <!-- Nur sichtbar, wenn Autotune aktiv ist -->
+                    <StackPanel x:Name="AutotunePanel" Orientation="Horizontal" Margin="0,14,0,0" Visibility="Collapsed"
+                                ToolTip="Niedrig: Die Töne werden nur leicht korrigiert. 100 %: Jeder Ton springt ganz auf den nächsten Halbton.">
+                        <TextBlock Text="Autotune-Intensität" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                        <Slider x:Name="AutotuneSlider" Width="260" Minimum="0" Maximum="1" ValueChanged="AutotuneSlider_ValueChanged" VerticalAlignment="Center" />
+                        <ctl:PercentBox Value="{Binding Value, ElementName=AutotuneSlider}" Maximum="1" Width="60" Margin="8,0,0,0"
+                                        VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" FontSize="12" FontFamily="{StaticResource MonoFont}" />
+                    </StackPanel>
                 </StackPanel>
 
             </Grid>
