@@ -87,8 +87,8 @@ public sealed class AppSettings
     /// <summary>Aktuell gewählter Stimmeffekt fürs Mikrofon.</summary>
     public VoiceEffect VoiceEffect { get; set; } = VoiceEffect.None;
 
-    /// <summary>Intensität des Stimmeffekts Autotune, 0 (aus) bis 1 (ganz auf den Halbton).</summary>
-    public double AutotuneAmount { get; set; } = 1.0;
+    /// <summary>Stufe des Autotune-Reglers, 0 (Halbton) bis 5 (Oktave), siehe AutotuneLevel. Standard: Terz.</summary>
+    public int AutotuneLevel { get; set; } = 2;
 
     /// <summary>Globale Hotkeys zum Umschalten der Stimmeffekte.</summary>
     public List<EffectHotkey> EffectHotkeys { get; set; } = new();

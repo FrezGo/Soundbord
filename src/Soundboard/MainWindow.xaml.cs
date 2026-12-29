@@ -50,8 +50,9 @@ public partial class MainWindow : Window
         Backdrop.Kind = ThemeManager.Active.Glass ? _settings.WindowBackdrop : WindowBackdrop.Solid;
         Backdrop.Tint = Math.Clamp(_settings.BackdropTint, 0.2, 0.95);
         _engine.VoiceEffect = _settings.VoiceEffect;
-        _engine.AutotuneAmount = (float)Math.Clamp(_settings.AutotuneAmount, 0, 1);
-        AutotuneSlider.Value = _engine.AutotuneAmount;
+        AutotuneSlider.Maximum = AutotuneLevel.All.Length - 1;
+        AutotuneSlider.Value = AutotuneLevel.Clamp(_settings.AutotuneLevel);
+        ApplyAutotuneLevel();
         BuildEffectButtons();
         SetupDevicesOnFirstRun();
         UpdateStopHotkeyButton();
@@ -580,9 +581,19 @@ public partial class MainWindow : Window
 
     private void AutotuneSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        _engine.AutotuneAmount = (float)e.NewValue;
-        _settings.AutotuneAmount = e.NewValue;
-        if (!_loading) ScheduleSave();
+        if (_loading) return;
+        ApplyAutotuneLevel();
+        ScheduleSave();
+    }
+
+    private void ApplyAutotuneLevel()
+    {
+        int index = AutotuneLevel.Clamp((int)Math.Round(AutotuneSlider.Value));
+        var level = AutotuneLevel.All[index];
+        _engine.AutotuneLevelIndex = index;
+        _settings.AutotuneLevel = index;
+        AutotuneName.Text = level.Name;
+        AutotuneHint.Text = $"{level.Semitones} {(level.Semitones == 1 ? "Halbton" : "Halbtöne")} pro Sprung, {level.Hint}";
     }
 
     private void SetEffectHotkey(VoiceEffect effect)
