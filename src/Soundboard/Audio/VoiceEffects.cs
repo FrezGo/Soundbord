@@ -89,6 +89,13 @@ public sealed class VoiceEffectSampleProvider : ISampleProvider
         set => _requested = (int)value;
     }
 
+    /// <summary>Wie stark Autotune korrigiert: 0 = gar nicht, 1 = ganz auf den Halbton.</summary>
+    public float AutotuneAmount
+    {
+        get => _autotune.Amount;
+        set => _autotune.Amount = Math.Clamp(value, 0f, 1f);
+    }
+
     public int Read(float[] buffer, int offset, int count)
     {
         int read = _source.Read(buffer, offset, count);
@@ -361,7 +368,7 @@ public sealed class VoiceEffectSampleProvider : ISampleProvider
     }
 
     /// <summary>
-    /// Hartes Autotune: misst laufend die Tonhöhe und zieht sie auf den nächsten Halbton.
+    /// Autotune: misst laufend die Tonhöhe und zieht sie je nach Intensität auf den nächsten Halbton.
     /// Der Lesekopf läuft minimal schneller oder langsamer als die Aufnahme und springt bei Bedarf
     /// um genau eine Stimmperiode; dadurch passen die Wellen beim Überblenden zusammen.
     /// Verzögerung: 10 ms plus höchstens gut eine Periode. Ohne erkennbaren Ton (Rauschen, Zischlaute) läuft das Signal mit normalem Tempo durch.
@@ -381,6 +388,10 @@ public sealed class VoiceEffectSampleProvider : ISampleProvider
         private float _note;
         private bool _hasNote;
         private float _ratio, _targetRatio;
+        private volatile float _amount = 1f;
+
+        /// <summary>Anteil der Korrektur, 0 bis 1. Darf aus dem UI-Thread geändert werden.</summary>
+        public float Amount { get => _amount; set => _amount = value; }
 
         public Autotune(float rate)
         {
@@ -450,7 +461,7 @@ public sealed class VoiceEffectSampleProvider : ISampleProvider
             // Erst etwas hinter der Mitte zwischen zwei Tönen wechseln, sonst flattert die Stimme.
             if (!_hasNote || MathF.Abs(pitch - _note) > 0.6f) _note = MathF.Round(pitch);
             _hasNote = true;
-            _targetRatio = MathF.Pow(2f, (_note - pitch) / 12f);
+            _targetRatio = MathF.Pow(2f, _amount * (_note - pitch) / 12f);
         }
     }
 
