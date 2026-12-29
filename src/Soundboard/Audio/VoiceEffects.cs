@@ -12,6 +12,7 @@ public enum VoiceEffect
     Echo,
     Hall,
     Radio,
+    Autotune,
 }
 
 public static class VoiceEffects
@@ -27,6 +28,7 @@ public static class VoiceEffects
         VoiceEffect.Echo => "Echo",
         VoiceEffect.Hall => "Halle",
         VoiceEffect.Radio => "Funk",
+        VoiceEffect.Autotune => "Autotune",
         _ => effect.ToString(),
     };
 
@@ -39,6 +41,7 @@ public static class VoiceEffects
         VoiceEffect.Echo => "Wiederholt das Gesagte leiser",
         VoiceEffect.Hall => "Klingt wie in einer großen Halle",
         VoiceEffect.Radio => "Blechern wie ein Funkgerät",
+        VoiceEffect.Autotune => "Zieht deine Stimme auf den nächsten Halbton, am besten beim Singen",
         _ => "",
     };
 }
@@ -63,6 +66,7 @@ public sealed class VoiceEffectSampleProvider : ISampleProvider
     private readonly Echo _echo;
     private readonly Reverb _reverb;
     private readonly RadioFilter _radio;
+    private readonly Autotune _autotune;
 
     public VoiceEffectSampleProvider(ISampleProvider source, VoiceEffect effect)
     {
@@ -74,6 +78,7 @@ public sealed class VoiceEffectSampleProvider : ISampleProvider
         _echo = new Echo(_rate);
         _reverb = new Reverb(_rate);
         _radio = new RadioFilter(_rate);
+        _autotune = new Autotune(_rate);
     }
 
     public WaveFormat WaveFormat => _source.WaveFormat;
@@ -113,6 +118,7 @@ public sealed class VoiceEffectSampleProvider : ISampleProvider
                 VoiceEffect.Echo => _echo.Process(x),
                 VoiceEffect.Hall => _reverb.Process(x),
                 VoiceEffect.Radio => _radio.Process(x),
+                VoiceEffect.Autotune => _autotune.Process(x),
                 _ => x,
             };
 
@@ -135,6 +141,7 @@ public sealed class VoiceEffectSampleProvider : ISampleProvider
         _echo.Reset();
         _reverb.Reset();
         _radio.Reset();
+        _autotune.Reset();
     }
 
     /// <summary>Weiche Begrenzung, damit laute Effekte nicht hart übersteuern.</summary>
@@ -350,6 +357,192 @@ public sealed class VoiceEffectSampleProvider : ISampleProvider
             float y = _lp2.Process(_lp1.Process(_hp2.Process(_hp1.Process(x))));
             y = MathF.Tanh(y * 4f) * 0.45f;
             return y + ((float)_random.NextDouble() - 0.5f) * 0.006f;
+        }
+    }
+
+    /// <summary>
+    /// Hartes Autotune: misst laufend die Tonhöhe und zieht sie auf den nächsten Halbton.
+    /// Der Lesekopf läuft minimal schneller oder langsamer als die Aufnahme und springt bei Bedarf
+    /// um genau eine Stimmperiode; dadurch passen die Wellen beim Überblenden zusammen.
+    /// Verzögerung: 10 ms plus höchstens gut eine Periode. Ohne erkennbaren Ton (Rauschen, Zischlaute) läuft das Signal mit normalem Tempo durch.
+    /// </summary>
+    private sealed class Autotune
+    {
+        private readonly float _rate;
+        private readonly PitchDetector _detector;
+        private readonly DelayLine _line;
+        private readonly float _minDelay;
+        private readonly int _fadeLength;
+        private readonly float _glide;
+
+        private float _delay, _oldDelay;
+        private int _fadeLeft;
+        private float _period;
+        private float _note;
+        private bool _hasNote;
+        private float _ratio, _targetRatio;
+
+        public Autotune(float rate)
+        {
+            _rate = rate;
+            _detector = new PitchDetector(rate);
+            _minDelay = rate * 0.010f;
+            _fadeLength = (int)(rate * 0.004f);
+            _glide = 1f - MathF.Exp(-1f / (rate * 0.003f));
+            _line = new DelayLine((int)(rate * 0.06f));
+            Reset();
+        }
+
+        public void Reset()
+        {
+            _detector.Reset();
+            _line.Clear();
+            _delay = _oldDelay = _minDelay;
+            _fadeLeft = 0;
+            _period = _rate / 150f;
+            _hasNote = false;
+            _ratio = _targetRatio = 1f;
+        }
+
+        public float Process(float x)
+        {
+            _line.Write(x);
+            if (_detector.Process(x)) UpdateTarget(_detector.Period);
+
+            _ratio += (_targetRatio - _ratio) * _glide;
+            float step = 1f - _ratio;
+            _delay += step;
+            _oldDelay += step;
+
+            if (_fadeLeft == 0)
+            {
+                float jump = _delay < _minDelay ? _period
+                    : _delay > _minDelay + _period * 1.25f ? -_period
+                    : 0f;
+                if (jump != 0f)
+                {
+                    _oldDelay = _delay;
+                    _delay += jump;
+                    _fadeLeft = _fadeLength;
+                }
+            }
+
+            float y = _line.Read(_delay);
+            if (_fadeLeft > 0)
+            {
+                float old = (float)_fadeLeft-- / _fadeLength;
+                y += (_line.Read(_oldDelay) - y) * old;
+            }
+            return y;
+        }
+
+        /// <param name="period">Stimmperiode in Samples, 0 = kein Ton erkannt.</param>
+        private void UpdateTarget(float period)
+        {
+            if (period <= 0f)
+            {
+                _hasNote = false;
+                _targetRatio = 1f;
+                return;
+            }
+            _period = period;
+            float pitch = 69f + 12f * MathF.Log2(_rate / period / 440f);
+            // Erst etwas hinter der Mitte zwischen zwei Tönen wechseln, sonst flattert die Stimme.
+            if (!_hasNote || MathF.Abs(pitch - _note) > 0.6f) _note = MathF.Round(pitch);
+            _hasNote = true;
+            _targetRatio = MathF.Pow(2f, (_note - pitch) / 12f);
+        }
+    }
+
+    /// <summary>
+    /// Tonhöhenerkennung nach dem YIN-Verfahren (de Cheveigné/Kawahara) für 70 bis 800 Hz.
+    /// Rechnet alle 5 ms auf einem auf ein Viertel heruntergetakteten Signal.
+    /// </summary>
+    private sealed class PitchDetector
+    {
+        private const int Decimation = 4;
+        private const float Threshold = 0.2f;    // darunter gilt das Signal als Ton
+        private const float MinPower = 0.00001f; // etwa -50 dBFS, darunter Stille
+
+        private readonly Biquad _lp1, _lp2;
+        private readonly int _minLag, _maxLag, _window, _hop;
+        private readonly float[] _ring, _frame, _diff;
+        private int _write, _skip, _sinceLast;
+
+        public PitchDetector(float rate)
+        {
+            float low = rate / Decimation;
+            _lp1 = Biquad.LowPass(rate, 1500f);
+            _lp2 = Biquad.LowPass(rate, 1500f);
+            _minLag = (int)(low / 800f);
+            _maxLag = (int)(low / 70f);
+            _window = (int)(low * 0.018f);
+            _hop = (int)(low * 0.005f);
+            _ring = new float[_window + _maxLag + 1];
+            _frame = new float[_ring.Length];
+            _diff = new float[_maxLag + 2];
+        }
+
+        /// <summary>Zuletzt gemessene Periode in Samples der vollen Abtastrate, 0 = kein Ton.</summary>
+        public float Period { get; private set; }
+
+        public void Reset()
+        {
+            _lp1.Reset(); _lp2.Reset();
+            Array.Clear(_ring);
+            _write = _skip = _sinceLast = 0;
+            Period = 0;
+        }
+
+        /// <summary>true, wenn gerade neu gemessen wurde.</summary>
+        public bool Process(float x)
+        {
+            float y = _lp2.Process(_lp1.Process(x));
+            if (++_skip < Decimation) return false;
+            _skip = 0;
+            _ring[_write] = y;
+            if (++_write == _ring.Length) _write = 0;
+            if (++_sinceLast < _hop) return false;
+            _sinceLast = 0;
+            Period = Measure() * Decimation;
+            return true;
+        }
+
+        private float Measure()
+        {
+            int n = _ring.Length;
+            Array.Copy(_ring, _write, _frame, 0, n - _write);
+            Array.Copy(_ring, 0, _frame, n - _write, _write);
+
+            float power = 0;
+            foreach (float v in _frame) power += v * v;
+            if (power / n < MinPower) return 0;
+
+            // Unterschied zwischen Signal und um "lag" verschobenem Signal, normiert auf den bisherigen Mittelwert.
+            float sum = 0;
+            _diff[0] = 1f;
+            for (int lag = 1; lag <= _maxLag + 1; lag++)
+            {
+                float d = 0;
+                for (int i = 0; i < _window; i++)
+                {
+                    float e = _frame[i] - _frame[i + lag];
+                    d += e * e;
+                }
+                sum += d;
+                _diff[lag] = sum > 0 ? d * lag / sum : 1f;
+            }
+
+            for (int lag = _minLag; lag <= _maxLag; lag++)
+            {
+                if (_diff[lag] >= Threshold) continue;
+                while (lag < _maxLag && _diff[lag + 1] < _diff[lag]) lag++;
+                // Parabel durch die drei Werte um das Minimum: genauer als ein ganzes Sample.
+                float a = _diff[lag - 1], b = _diff[lag], c = _diff[lag + 1];
+                float curve = a - 2 * b + c;
+                return curve > 0 ? lag + Math.Clamp(0.5f * (a - c) / curve, -0.5f, 0.5f) : lag;
+            }
+            return 0;
         }
     }
 
